@@ -12,12 +12,18 @@ const ArcadeMatchOverOverlay = preload("res://addons/arcade_ui/arcade_match_over
 const ArcadeLeaderboard = preload("res://addons/arcade_ui/arcade_leaderboard.gd")
 const ArcadeTouchOverlay = preload("res://addons/arcade_ui/arcade_touch_overlay.gd")
 const ArcadeTheme = preload("res://addons/arcade_ui/arcade_theme.gd")
+const ArcadeHudBar = preload("res://addons/arcade_ui/arcade_hud_bar.gd")
+const ArcadeCountdownOverlay = preload("res://addons/arcade_ui/arcade_countdown_overlay.gd")
+const ArcadeAnnouncement = preload("res://addons/arcade_ui/arcade_announcement.gd")
+const ArcadeScorePopup = preload("res://addons/arcade_ui/arcade_score_popup.gd")
 
 var singleplayer_profile: bool = false
 var selected_arena: int = 0
 var selected_preset: int = 0
 var player_names: Array[String] = ["ALEX", "SAM", "BOT 3", "BOT 4"]
 var player_ctrls: Array[String] = ["HUMAN (WASD)", "GAMEPAD 1", "AI BOT", "OFF"]
+var demo_scores: Array[int] = [0, 0, 0, 0]
+var demo_elapsed: float = 0.0
 
 var shell: ArcadeMenuShell
 var cards: Array[ArcadePlayerCard] = []
@@ -31,6 +37,9 @@ var pause_overlay: ArcadePauseOverlay
 var match_over_overlay: ArcadeMatchOverOverlay
 var name_modal: ArcadeNameModal
 var touch_overlay: ArcadeTouchOverlay
+var hud_bar: ArcadeHudBar
+var countdown_overlay: ArcadeCountdownOverlay
+var announcement: ArcadeAnnouncement
 var lb: ArcadeLeaderboard
 var in_game_banner: Label
 
@@ -46,13 +55,23 @@ func _ready() -> void:
 	add_child(bg)
 
 	in_game_banner = Label.new()
-	in_game_banner.text = "SIMULIERTES SPIEL LÄUFT\n[ESC / Start] Pause  |  [Enter / A] Match-Over testen"
+	in_game_banner.text = "SIMULIERTES SPIEL LÄUFT\n[Enter / A] +25 Punkte (100 = Sieg)  |  [ESC / Start] Pause"
 	in_game_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	in_game_banner.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	in_game_banner.set_anchors_preset(Control.PRESET_FULL_RECT)
-	in_game_banner.add_theme_font_size_override("font_size", 28)
+	in_game_banner.add_theme_font_size_override("font_size", 26)
 	in_game_banner.visible = false
 	add_child(in_game_banner)
+
+	hud_bar = ArcadeHudBar.new()
+	hud_bar.visible = false
+	add_child(hud_bar)
+
+	countdown_overlay = ArcadeCountdownOverlay.new()
+	add_child(countdown_overlay)
+
+	announcement = ArcadeAnnouncement.new()
+	add_child(announcement)
 
 	shell = ArcadeMenuShell.new("ARCADE UI SANDBOX")
 	shell.enable_extra_page("📊 BESTENLISTE")
@@ -212,6 +231,7 @@ func _refresh_lb() -> void:
 func _enter_lobby() -> void:
 	shell.visible = true
 	in_game_banner.visible = false
+	hud_bar.visible = false
 	match_over_overlay.visible = false
 	touch_overlay.set_gameplay_active(false)
 	if shell.audio and shell.auto_lobby_music:
@@ -222,17 +242,35 @@ func _enter_demo_game() -> void:
 	shell.visible = false
 	match_over_overlay.visible = false
 	in_game_banner.visible = true
+	demo_scores = [0, 0, 0, 0]
+	demo_elapsed = 0.0
+	var cols: Array[Color] = [Color(0.9, 0.25, 0.25), Color(0.25, 0.55, 0.95), Color(0.95, 0.8, 0.2), Color(0.3, 0.85, 0.4)]
+	if singleplayer_profile:
+		hud_bar.setup_singleplayer(player_names[0], cols[0])
+	else:
+		hud_bar.setup_slots(player_names, cols, 4)
+	hud_bar.set_meter(0, 1.0, true)
+	hud_bar.set_timer(0.0)
+	hud_bar.visible = true
 	touch_overlay.set_gameplay_active(true)
+	countdown_overlay.start(["3", "2", "1", "GO!"], 0.55, shell.audio)
+	announcement.show_banner("LOS GEHT'S!", "Drücke A / Enter für Punkte", ArcadeTheme.preset_accent(selected_preset as ArcadeTheme.Preset), 1.4)
+
+func _process(delta: float) -> void:
+	if in_game_banner.visible and not get_tree().paused:
+		demo_elapsed += delta
+		hud_bar.set_timer(demo_elapsed)
 
 func _trigger_demo_match_over() -> void:
-	lb.record_match([player_names[0]], [player_names[0]], false, {player_names[0]: 100})
+	lb.record_match([player_names[0]], [player_names[0]], false, {player_names[0]: maxi(100, demo_scores[0])})
 	_refresh_lb()
 	shell.visible = false
 	in_game_banner.visible = false
+	hud_bar.visible = false
 	if shell.audio:
 		shell.audio.stop_lobby_music()
 		shell.audio.play_sfx("victory")
-	match_over_overlay.open("🏆 DEMO SIEG 🏆", "%s — 100 Punkte" % player_names[0])
+	match_over_overlay.open("🏆 DEMO SIEG 🏆", "%s — %d Punkte" % [player_names[0], maxi(100, demo_scores[0])])
 
 func _unhandled_input(event: InputEvent) -> void:
 	if in_game_banner.visible:
@@ -242,4 +280,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_tree().paused = true
 			pause_overlay.open()
 		elif ArcadeNav.is_confirm(event):
-			_trigger_demo_match_over()
+			demo_scores[0] += 25
+			hud_bar.set_score(0, demo_scores[0])
+			hud_bar.set_meter(0, clampf(1.0 - float(demo_scores[0]) / 100.0, 0.0, 1.0), true)
+			ArcadeScorePopup.spawn(self, get_viewport_rect().size * 0.5 + Vector2(-30, -40), "+25")
+			if shell.audio:
+				shell.audio.play_sfx("confirm")
+			if demo_scores[0] >= 100:
+				_trigger_demo_match_over()

@@ -8,6 +8,10 @@ const ArcadeNameModal = preload("res://addons/arcade_ui/arcade_name_modal.gd")
 const ArcadePauseOverlay = preload("res://addons/arcade_ui/arcade_pause_overlay.gd")
 const ArcadePlayerCard = preload("res://addons/arcade_ui/arcade_player_card.gd")
 const ArcadeTouchOverlay = preload("res://addons/arcade_ui/arcade_touch_overlay.gd")
+const ArcadeHudBar = preload("res://addons/arcade_ui/arcade_hud_bar.gd")
+const ArcadeCountdownOverlay = preload("res://addons/arcade_ui/arcade_countdown_overlay.gd")
+const ArcadeAnnouncement = preload("res://addons/arcade_ui/arcade_announcement.gd")
+const ArcadeScorePopup = preload("res://addons/arcade_ui/arcade_score_popup.gd")
 
 func _init() -> void:
 	print("\n========================================================")
@@ -20,6 +24,7 @@ func _init() -> void:
 	ok = ok and _test_overlays()
 	ok = ok and _test_leaderboard()
 	ok = ok and _test_demo_scene()
+	ok = ok and _test_hud_components()
 
 	if ok:
 		print("=== ALL GODOT-ARCADE-UI TESTS PASSED! ===\n")
@@ -115,5 +120,42 @@ func _test_demo_scene() -> bool:
 	assert(inst.singleplayer_profile)
 	assert(not inst.shell._players_btn.visible)
 	inst.free()
+	print("  -> OK.")
+	return true
+
+func _test_hud_components() -> bool:
+	print("[7/7] ArcadeHudBar, Countdown, Announcement & ScorePopup...")
+	var hud := ArcadeHudBar.new()
+	root.add_child(hud)
+	var names: Array[String] = ["P1", "P2", "P3", "P4"]
+	var cols: Array[Color] = [Color.RED, Color.BLUE, Color.YELLOW, Color.GREEN]
+	hud.setup_slots(names, cols, 4)
+	hud.set_score(0, 125)
+	hud.set_meter(0, 0.5, true)
+	hud.set_timer(65.0)
+	assert(hud._slots.size() == 4)
+	assert(hud._slots[0]["score"].text == "125")
+	assert(hud._center_lbl.text == "01:05")
+
+	var cd := ArcadeCountdownOverlay.new()
+	root.add_child(cd)
+	var done := [false]
+	cd.countdown_finished.connect(func() -> void: done[0] = true)
+	cd.start(["3", "2", "1", "GO!"])
+	assert(done[0])
+
+	var ann := ArcadeAnnouncement.new()
+	root.add_child(ann)
+	ann.show_banner("TOR!", "Spieler 1 trifft")
+	assert(ann.visible)
+	assert(ann._title_lbl.text == "TOR!")
+
+	var pop := ArcadeScorePopup.spawn(root, Vector2(100, 100), "+50")
+	assert(pop.text == "+50")
+
+	pop.free()
+	ann.free()
+	cd.free()
+	hud.free()
 	print("  -> OK.")
 	return true
