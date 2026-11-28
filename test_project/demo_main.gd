@@ -1,0 +1,215 @@
+extends Control
+
+## Interaktive Sandbox für godot-arcade-ui:
+## Erlaubt das direkte Umschalten zwischen Couch-Multiplayer-Lobby und Singleplayer-Profil.
+
+const ArcadeNav = preload("res://addons/arcade_ui/arcade_nav.gd")
+const ArcadeMenuShell = preload("res://addons/arcade_ui/arcade_menu_shell.gd")
+const ArcadePlayerCard = preload("res://addons/arcade_ui/arcade_player_card.gd")
+const ArcadeNameModal = preload("res://addons/arcade_ui/arcade_name_modal.gd")
+const ArcadePauseOverlay = preload("res://addons/arcade_ui/arcade_pause_overlay.gd")
+const ArcadeMatchOverOverlay = preload("res://addons/arcade_ui/arcade_match_over_overlay.gd")
+const ArcadeLeaderboard = preload("res://addons/arcade_ui/arcade_leaderboard.gd")
+const ArcadeTouchOverlay = preload("res://addons/arcade_ui/arcade_touch_overlay.gd")
+
+var singleplayer_profile: bool = false
+var selected_arena: int = 0
+var player_names: Array[String] = ["ALEX", "SAM", "BOT 3", "BOT 4"]
+var player_ctrls: Array[String] = ["HUMAN (WASD)", "GAMEPAD 1", "AI BOT", "OFF"]
+
+var shell: ArcadeMenuShell
+var cards: Array[ArcadePlayerCard] = []
+var arena_btn: Button
+var profile_btn: Button
+var test_over_btn: Button
+var lb_btn: Button
+var lb_label: Label
+var pause_overlay: ArcadePauseOverlay
+var match_over_overlay: ArcadeMatchOverOverlay
+var name_modal: ArcadeNameModal
+var touch_overlay: ArcadeTouchOverlay
+var lb: ArcadeLeaderboard
+var in_game_banner: Label
+
+func _ready() -> void:
+	lb = ArcadeLeaderboard.new("arcade_ui_demo")
+
+	var bg := ColorRect.new()
+	bg.color = Color(0.06, 0.09, 0.16)
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(bg)
+
+	in_game_banner = Label.new()
+	in_game_banner.text = "SIMULIERTES SPIEL LÄUFT\n[ESC / Start] Pause  |  [Enter / A] Match-Over testen"
+	in_game_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	in_game_banner.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	in_game_banner.set_anchors_preset(Control.PRESET_FULL_RECT)
+	in_game_banner.add_theme_font_size_override("font_size", 28)
+	in_game_banner.visible = false
+	add_child(in_game_banner)
+
+	shell = ArcadeMenuShell.new("ARCADE UI SANDBOX", "Evaluationsprojekt für Multiplayer & Singleplayer")
+	shell.enable_extra_page("📊 BESTENLISTE")
+	add_child(shell)
+	shell.start_requested.connect(_enter_demo_game)
+
+	# PLAYERS
+	var p_row := HBoxContainer.new()
+	p_row.add_theme_constant_override("separation", 12)
+	p_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	shell.players_box.add_child(p_row)
+	var cols := [Color(0.9, 0.25, 0.25), Color(0.25, 0.55, 0.95), Color(0.95, 0.8, 0.2), Color(0.3, 0.85, 0.4)]
+	for i in range(4):
+		var c := ArcadePlayerCard.new(i, cols[i], false)
+		c.set_player_name(player_names[i])
+		c.ctrl_btn.text = player_ctrls[i]
+		var idx := i
+		c.control_cycled.connect(func(_s):
+			var opts := ["HUMAN (WASD)", "GAMEPAD 1", "AI BOT", "OFF"]
+			var cur := opts.find(player_ctrls[idx])
+			player_ctrls[idx] = opts[(cur + 1) % opts.size()]
+			cards[idx].ctrl_btn.text = player_ctrls[idx]
+			_update_summary()
+		)
+		c.name_clicked.connect(func(_s): name_modal.open(idx, player_names[idx]))
+		p_row.add_child(c)
+		cards.append(c)
+	ArcadeNav.wire_row_focus(cards, true)
+
+	# ARENA
+	arena_btn = Button.new()
+	arena_btn.custom_minimum_size = Vector2(420, 48)
+	arena_btn.pressed.connect(func():
+		selected_arena = (selected_arena + 1) % 3
+		_update_arena()
+		_update_summary()
+	)
+	shell.arena_box.add_child(arena_btn)
+	shell.wire_subpage_focus(ArcadeMenuShell.Page.ARENA, [arena_btn])
+
+	# MATCH / PROFILE TOGGLE
+	profile_btn = Button.new()
+	profile_btn.custom_minimum_size = Vector2(440, 48)
+	profile_btn.pressed.connect(toggle_profile)
+	shell.match_box.add_child(profile_btn)
+
+	test_over_btn = Button.new()
+	test_over_btn.text = "MATCH-OVER OVERLAY TESTEN"
+	test_over_btn.custom_minimum_size = Vector2(440, 44)
+	test_over_btn.pressed.connect(_trigger_demo_match_over)
+	shell.match_box.add_child(test_over_btn)
+	shell.wire_subpage_focus(ArcadeMenuShell.Page.MATCH, [profile_btn, test_over_btn])
+
+	# EXTRA (Leaderboard)
+	var lb_row := HBoxContainer.new()
+	lb_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	lb_row.add_theme_constant_override("separation", 12)
+	shell.extra_box.add_child(lb_row)
+	lb_btn = Button.new()
+	lb_btn.text = "REFRESH"
+	lb_btn.custom_minimum_size = Vector2(180, 40)
+	lb_btn.pressed.connect(_refresh_lb)
+	lb_row.add_child(lb_btn)
+	var lb_reset := Button.new()
+	lb_reset.text = "RESET"
+	lb_reset.custom_minimum_size = Vector2(150, 40)
+	lb_reset.pressed.connect(func():
+		lb.reset_all()
+		_refresh_lb()
+	)
+	lb_row.add_child(lb_reset)
+	lb_label = Label.new()
+	lb_label.custom_minimum_size = Vector2(540, 160)
+	lb_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	shell.extra_box.add_child(lb_label)
+	ArcadeNav.wire_row_focus([lb_btn, lb_reset], true)
+	shell.wire_subpage_focus(ArcadeMenuShell.Page.EXTRA, [lb_btn])
+
+	# OVERLAYS
+	pause_overlay = ArcadePauseOverlay.new()
+	add_child(pause_overlay)
+	pause_overlay.resumed.connect(func(): get_tree().paused = false)
+	pause_overlay.restarted.connect(func():
+		get_tree().paused = false
+		_enter_demo_game()
+	)
+	pause_overlay.returned_to_lobby.connect(func():
+		get_tree().paused = false
+		_enter_lobby()
+	)
+
+	match_over_overlay = ArcadeMatchOverOverlay.new()
+	add_child(match_over_overlay)
+	match_over_overlay.rematch_pressed.connect(_enter_demo_game)
+	match_over_overlay.lobby_pressed.connect(_enter_lobby)
+
+	name_modal = ArcadeNameModal.new()
+	add_child(name_modal)
+	name_modal.name_confirmed.connect(func(s_idx: int, new_name: String):
+		player_names[s_idx] = new_name
+		cards[s_idx].set_player_name(new_name)
+		_update_summary()
+	)
+
+	touch_overlay = ArcadeTouchOverlay.new()
+	add_child(touch_overlay)
+	touch_overlay.set_gameplay_active(false)
+
+	_apply_profile()
+	_update_arena()
+	_refresh_lb()
+	_update_summary()
+
+func toggle_profile() -> void:
+	singleplayer_profile = not singleplayer_profile
+	_apply_profile()
+	_update_summary()
+
+func _apply_profile() -> void:
+	if singleplayer_profile:
+		shell.set_singleplayer_mode(true, "🌍 LEVEL", "⚙️ OPTIONEN", "📊 HIGHSCORES")
+		profile_btn.text = "PROFIL: SINGLEPLAYER (WECHSELN)"
+	else:
+		shell.set_singleplayer_mode(false)
+		shell.enable_extra_page("📊 BESTENLISTE")
+		profile_btn.text = "PROFIL: COUCH MULTIPLAYER (WECHSELN)"
+
+func _update_arena() -> void:
+	var names := ["ARENA ALPHA", "STADION BETA", "DUNGEON GAMMA"]
+	arena_btn.text = "◀  AUSWAHL: %s  ▶" % names[selected_arena]
+
+func _update_summary() -> void:
+	var p := "Singleplayer" if singleplayer_profile else "Multiplayer (4 Slots)"
+	shell.set_summary("Profil: %s | Pilot: %s" % [p, player_names[0]])
+
+func _refresh_lb() -> void:
+	if lb_label and lb:
+		lb_label.text = lb.format_table("Score", 8)
+
+func _enter_lobby() -> void:
+	shell.visible = true
+	in_game_banner.visible = false
+	match_over_overlay.visible = false
+	touch_overlay.set_gameplay_active(false)
+	shell.show_page(ArcadeMenuShell.Page.MAIN)
+
+func _enter_demo_game() -> void:
+	shell.visible = false
+	match_over_overlay.visible = false
+	in_game_banner.visible = true
+	touch_overlay.set_gameplay_active(true)
+
+func _trigger_demo_match_over() -> void:
+	lb.record_match([player_names[0]], [player_names[0]], false, {player_names[0]: 100})
+	_refresh_lb()
+	shell.visible = false
+	in_game_banner.visible = false
+	match_over_overlay.open("🏆 DEMO SIEG 🏆", "%s — 100 Punkte" % player_names[0])
+
+func _unhandled_input(event: InputEvent) -> void:
+	if in_game_banner.visible:
+		if event.is_action_pressed("ui_cancel"):
+			get_tree().paused = true
+			pause_overlay.open()
+		elif event.is_action_pressed("ui_accept"):
+			_trigger_demo_match_over()

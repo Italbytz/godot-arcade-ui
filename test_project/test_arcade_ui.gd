@@ -1,0 +1,119 @@
+extends SceneTree
+
+const ArcadeDefaults = preload("res://addons/arcade_ui/arcade_defaults.gd")
+const ArcadeLeaderboard = preload("res://addons/arcade_ui/arcade_leaderboard.gd")
+const ArcadeMatchOverOverlay = preload("res://addons/arcade_ui/arcade_match_over_overlay.gd")
+const ArcadeMenuShell = preload("res://addons/arcade_ui/arcade_menu_shell.gd")
+const ArcadeNameModal = preload("res://addons/arcade_ui/arcade_name_modal.gd")
+const ArcadePauseOverlay = preload("res://addons/arcade_ui/arcade_pause_overlay.gd")
+const ArcadePlayerCard = preload("res://addons/arcade_ui/arcade_player_card.gd")
+const ArcadeTouchOverlay = preload("res://addons/arcade_ui/arcade_touch_overlay.gd")
+
+func _init() -> void:
+	print("\n========================================================")
+	print("  TEST SUITE: godot-arcade-ui Package Verification")
+	print("========================================================\n")
+	var ok := true
+	ok = ok and _test_defaults()
+	ok = ok and _test_menu_shell_profiles()
+	ok = ok and _test_cards_and_modals()
+	ok = ok and _test_overlays()
+	ok = ok and _test_leaderboard()
+	ok = ok and _test_demo_scene()
+
+	if ok:
+		print("=== ALL GODOT-ARCADE-UI TESTS PASSED! ===\n")
+		quit(0)
+	else:
+		printerr("=== SOME TESTS FAILED! ===")
+		quit(1)
+
+func _test_defaults() -> bool:
+	print("[1/6] ArcadeDefaults...")
+	var defs := ArcadeDefaults.detect_slot_modes(4)
+	assert(defs.size() == 4)
+	print("  -> OK.")
+	return true
+
+func _test_menu_shell_profiles() -> bool:
+	print("[2/6] ArcadeMenuShell Multiplayer & Singleplayer Profiles + Sync Focus...")
+	var shell := ArcadeMenuShell.new("TEST", "SUB")
+	root.add_child(shell)
+	assert(shell._players_btn.visible)
+	assert(not str(shell._start_btn.focus_neighbor_top).is_empty(), "Start button must have synchronous top neighbor")
+	assert(not str(shell._start_btn.focus_neighbor_bottom).is_empty(), "Start button must have synchronous bottom neighbor")
+
+	var sub_btn := Button.new()
+	shell.arena_box.add_child(sub_btn)
+	shell.wire_subpage_focus(ArcadeMenuShell.Page.ARENA, [sub_btn])
+	assert(not str(sub_btn.focus_neighbor_bottom).is_empty(), "Subpage button must route synchronously to Back")
+
+	shell.set_singleplayer_mode(true, "🌍 LEVEL", "⚙️ OPT", "📊 SCORES")
+	assert(not shell._players_btn.visible, "PLAYERS tab must be hidden in singleplayer mode")
+	assert(shell._extra_btn.visible, "EXTRA tab must be visible in singleplayer mode")
+	assert(shell._arena_btn.text == "🌍 LEVEL")
+	assert(not str(shell._start_btn.focus_neighbor_bottom).is_empty())
+
+	shell.free()
+	print("  -> OK.")
+	return true
+
+func _test_cards_and_modals() -> bool:
+	print("[3/6] ArcadePlayerCard & ArcadeNameModal...")
+	var card := ArcadePlayerCard.new(0, Color.RED, false)
+	root.add_child(card)
+	card.set_player_name("TESTER")
+	assert("TESTER" in card.name_btn.text)
+
+	var modal := ArcadeNameModal.new()
+	root.add_child(modal)
+	modal.open(0, "OLD")
+	assert(modal.visible)
+	card.free()
+	modal.free()
+	print("  -> OK.")
+	return true
+
+func _test_overlays() -> bool:
+	print("[4/6] Pause, MatchOver & Touch Overlays...")
+	var pause := ArcadePauseOverlay.new()
+	var over := ArcadeMatchOverOverlay.new()
+	var touch := ArcadeTouchOverlay.new()
+	root.add_child(pause)
+	root.add_child(over)
+	root.add_child(touch)
+	over.open("WIN", "100 Pts")
+	assert(over.visible)
+	touch.set_gameplay_active(true)
+	assert(not touch.is_touch_active, "Desktop defaults to non-touch")
+	pause.free()
+	over.free()
+	touch.free()
+	print("  -> OK.")
+	return true
+
+func _test_leaderboard() -> bool:
+	print("[5/6] ArcadeLeaderboard...")
+	var lb := ArcadeLeaderboard.new("unit_test_arcade_ui")
+	lb.reset_all()
+	lb.record_match(["A", "B"], ["A"], false, {"A": 50, "B": 20})
+	var txt := lb.format_table("Pts", 5)
+	assert("A" in txt and "50" in txt)
+	lb.reset_all()
+	print("  -> OK.")
+	return true
+
+func _test_demo_scene() -> bool:
+	print("[6/6] Demo Sandbox Scene...")
+	var scn := load("res://demo_main.tscn") as PackedScene
+	assert(scn != null)
+	var inst := scn.instantiate()
+	root.add_child(inst)
+	inst._ready()
+	assert(not inst.singleplayer_profile)
+	inst.toggle_profile()
+	assert(inst.singleplayer_profile)
+	assert(not inst.shell._players_btn.visible)
+	inst.free()
+	print("  -> OK.")
+	return true

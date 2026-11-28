@@ -1,0 +1,52 @@
+name: CI & Release
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    name: Headless UI Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Godot
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.7.2
+          use-dotnet: false
+          include-templates: false
+
+      - name: Import & Run Arcade UI Tests
+        run: |
+          cd test_project
+          godot --headless --import --quit
+          godot --headless -s test_arcade_ui.gd
+          godot --headless --quit-after 30
+
+  release:
+    name: Package Addon ZIP
+    needs: test
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build godot-arcade-ui.zip
+        run: |
+          mkdir -p dist/addons
+          cp -R addons/arcade_ui dist/addons/arcade_ui
+          find dist -name "*.uid" -delete
+          cd dist && zip -r ../godot-arcade-ui.zip addons
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: godot-arcade-ui.zip
