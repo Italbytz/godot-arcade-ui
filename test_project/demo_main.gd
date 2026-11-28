@@ -122,7 +122,7 @@ func _ready() -> void:
 	arena_picker.set_arenas(demo_arenas)
 	arena_picker.pool_changed.connect(func(_ids): _update_summary())
 	shell.arena_box.add_child(arena_picker)
-	shell.wire_subpage_focus(ArcadeMenuShell.Page.ARENA, arena_picker.get_focus_controls())
+	shell.wire_arena_picker(arena_picker, ArcadeMenuShell.Page.ARENA)
 
 	# MATCH / PROFILE TOGGLE
 	profile_btn = Button.new()
