@@ -74,6 +74,7 @@ func _ready() -> void:
 	add_child(announcement)
 
 	shell = ArcadeMenuShell.new("ARCADE UI SANDBOX")
+	shell.set_branding_enabled(true)
 	shell.enable_extra_page("BESTENLISTE")
 	add_child(shell)
 	shell.start_requested.connect(_enter_demo_game)
