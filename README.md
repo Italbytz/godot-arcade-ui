@@ -13,6 +13,16 @@ Einheitliches, **code-first UI- & Menü-Addon** für Godot 4 (Couch-Multiplayer 
 - `ArcadeTouchOverlay`: Virtueller Stick & Action-Buttons (auf Touch-Geräten aktiv).
 - `ArcadeNav`, `ArcadeTheme`, `ArcadeDefaults`: Gamepad-Fokus-Verdrahtung, einheitliches Dark-Arcade-Theme und Controller-Auto-Erkennung.
 
+### Theme und Branding anpassen
+
+Ein Preset kann auf alle Arcade-UI-Komponenten einer Szene angewendet werden:
+
+```gdscript
+ArcadeTheme.apply_to(self, ArcadeTheme.Preset.CYBER_CYAN)
+```
+
+Komponenten mit `set_arcade_accent()` aktualisieren dabei ihre Akzentflächen mit. Eigene Logos können mit `shell.set_branding_texture(texture)` gesetzt werden; `shell.set_branding_enabled(false)` blendet das Branding aus. Ohne explizite Anpassung bleiben Retro Gold und das bisherige HSHL-Branding erhalten.
+
 ---
 
 ## Einbindung in eigene Godot-4-Projekte (z. B. Semesterprojekte)
