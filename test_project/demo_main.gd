@@ -131,7 +131,7 @@ func _ready() -> void:
 	theme_btn.pressed.connect(func():
 		selected_preset = (selected_preset + 1) % 5
 		var preset := selected_preset as ArcadeTheme.Preset
-		shell.apply_theme_preset(preset)
+		ArcadeTheme.apply_to(self, preset)
 		theme_btn.text = "THEME: %s" % ArcadeTheme.preset_name(preset)
 	)
 	shell.match_box.add_child(theme_btn)
