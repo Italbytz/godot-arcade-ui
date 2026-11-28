@@ -14,6 +14,9 @@ const ArcadeAnnouncement = preload("res://addons/arcade_ui/arcade_announcement.g
 const ArcadeScorePopup = preload("res://addons/arcade_ui/arcade_score_popup.gd")
 
 func _init() -> void:
+	call_deferred("_run_tests")
+
+func _run_tests() -> void:
 	print("\n========================================================")
 	print("  TEST SUITE: godot-arcade-ui Package Verification")
 	print("========================================================\n")
@@ -47,6 +50,13 @@ func _test_menu_shell_profiles() -> bool:
 	assert(shell._players_btn.visible)
 	assert(not str(shell._start_btn.focus_neighbor_top).is_empty(), "Start button must have synchronous top neighbor")
 	assert(not str(shell._start_btn.focus_neighbor_bottom).is_empty(), "Start button must have synchronous bottom neighbor")
+	ArcadeTheme.apply_to(shell, ArcadeTheme.Preset.CYBER_CYAN)
+	assert(shell.theme.get_color("accent_color", "ArcadeUI").is_equal_approx(Color(0.18, 0.90, 1.0)))
+	var logo := ImageTexture.create_from_image(Image.create(4, 4, false, Image.FORMAT_RGBA8))
+	shell.set_branding_texture(logo)
+	assert(shell._branding_logo.texture == logo)
+	shell.set_branding_texture(null)
+	assert(shell._branding_logo.texture == null)
 
 	var sub_btn := Button.new()
 	shell.arena_box.add_child(sub_btn)
@@ -114,7 +124,16 @@ func _test_demo_scene() -> bool:
 	assert(scn != null)
 	var inst := scn.instantiate()
 	root.add_child(inst)
-	inst._ready()
+	var shell_count := 0
+	for child in inst.get_children():
+		if child.name == "ArcadeMenuShell":
+			shell_count += 1
+	assert(shell_count == 1, "The demo scene should initialize its menu exactly once")
+	ArcadeTheme.apply_to(inst, ArcadeTheme.Preset.SPORTS_BLUE)
+	var accent := ArcadeTheme.preset_accent(ArcadeTheme.Preset.SPORTS_BLUE)
+	assert(inst.shell.theme.get_color("accent_color", "ArcadeUI").is_equal_approx(accent))
+	assert(inst.pause_overlay.theme.get_color("accent_color", "ArcadeUI").is_equal_approx(accent))
+	assert(inst.touch_overlay._accent_color.is_equal_approx(accent))
 	assert(not inst.singleplayer_profile)
 	inst.toggle_profile()
 	assert(inst.singleplayer_profile)
@@ -130,6 +149,8 @@ func _test_hud_components() -> bool:
 	var names: Array[String] = ["P1", "P2", "P3", "P4"]
 	var cols: Array[Color] = [Color.RED, Color.BLUE, Color.YELLOW, Color.GREEN]
 	hud.setup_slots(names, cols, 4)
+	hud.set_arcade_accent(ArcadeTheme.preset_accent(ArcadeTheme.Preset.CYBER_CYAN))
+	assert(hud._center_style.border_color.is_equal_approx(Color(0.18, 0.90, 1.0, 0.85)))
 	hud.set_score(0, 125)
 	hud.set_meter(0, 0.5, true)
 	hud.set_timer(65.0)
@@ -150,6 +171,13 @@ func _test_hud_components() -> bool:
 	assert(ann.visible)
 	assert(ann._title_lbl.text == "TOR!")
 
+	var touch_layout := ArcadeTouchOverlay.new()
+	root.add_child(touch_layout)
+	touch_layout._layout_controls_for_size(Vector2(360, 640))
+	assert(touch_layout.primary_btn.position.x >= touch_layout.stick_base.position.x + touch_layout.stick_base.size.x)
+	assert(touch_layout.secondary_btn.position.y + touch_layout.secondary_btn.size.y < touch_layout.primary_btn.position.y)
+	assert(touch_layout.secondary_btn.position.y > touch_layout.pause_btn.position.y + touch_layout.pause_btn.size.y)
+
 	var pop := ArcadeScorePopup.spawn(root, Vector2(100, 100), "+50")
 	assert(pop.text == "+50")
 
@@ -157,5 +185,6 @@ func _test_hud_components() -> bool:
 	ann.free()
 	cd.free()
 	hud.free()
+	touch_layout.free()
 	print("  -> OK.")
 	return true
