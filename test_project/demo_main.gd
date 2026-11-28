@@ -23,7 +23,7 @@ var arena_btn: Button
 var profile_btn: Button
 var test_over_btn: Button
 var lb_btn: Button
-var lb_label: Label
+var lb_container: VBoxContainer
 var pause_overlay: ArcadePauseOverlay
 var match_over_overlay: ArcadeMatchOverOverlay
 var name_modal: ArcadeNameModal
@@ -122,10 +122,15 @@ func _ready() -> void:
 		_refresh_lb()
 	)
 	lb_row.add_child(lb_reset)
-	lb_label = Label.new()
-	lb_label.custom_minimum_size = Vector2(540, 160)
-	lb_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	shell.extra_box.add_child(lb_label)
+	var lb_scroll := ScrollContainer.new()
+	lb_scroll.custom_minimum_size = Vector2(700, 250)
+	lb_scroll.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	lb_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	shell.extra_box.add_child(lb_scroll)
+	lb_container = VBoxContainer.new()
+	lb_container.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lb_container.add_theme_constant_override("separation", 6)
+	lb_scroll.add_child(lb_container)
 	ArcadeNav.wire_row_focus([lb_btn, lb_reset], true)
 	shell.wire_subpage_focus(ArcadeMenuShell.Page.EXTRA, [lb_btn])
 
@@ -187,14 +192,16 @@ func _update_summary() -> void:
 	shell.set_summary("Profil: %s | Pilot: %s" % [p, player_names[0]])
 
 func _refresh_lb() -> void:
-	if lb_label and lb:
-		lb_label.text = lb.format_table("Score", 8)
+	if lb_container and lb:
+		lb.populate_view(lb_container, "Score", 8)
 
 func _enter_lobby() -> void:
 	shell.visible = true
 	in_game_banner.visible = false
 	match_over_overlay.visible = false
 	touch_overlay.set_gameplay_active(false)
+	if shell.audio and shell.auto_lobby_music:
+		shell.audio.start_lobby_music()
 	shell.show_page(ArcadeMenuShell.Page.MAIN)
 
 func _enter_demo_game() -> void:
@@ -208,11 +215,16 @@ func _trigger_demo_match_over() -> void:
 	_refresh_lb()
 	shell.visible = false
 	in_game_banner.visible = false
+	if shell.audio:
+		shell.audio.stop_lobby_music()
+		shell.audio.play_sfx("victory")
 	match_over_overlay.open("🏆 DEMO SIEG 🏆", "%s — 100 Punkte" % player_names[0])
 
 func _unhandled_input(event: InputEvent) -> void:
 	if in_game_banner.visible:
 		if ArcadeNav.is_start(event) or event.is_action_pressed("ui_cancel"):
+			if shell.audio:
+				shell.audio.play_sfx("pause")
 			get_tree().paused = true
 			pause_overlay.open()
 		elif ArcadeNav.is_confirm(event):
