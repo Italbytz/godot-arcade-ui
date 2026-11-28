@@ -223,6 +223,10 @@ func _test_arena_picker() -> bool:
 	picker.set_filter("AKTIV")
 	assert(is_instance_valid(root.gui_get_focus_owner()), "Focus must stay valid after set_filter()")
 	assert(picker._list_scroll.follow_focus, "ArcadeArenaPicker list ScrollContainer must have follow_focus = true")
+	picker.open_filter_menu()
+	assert(picker.is_filter_menu_open(), "Filter submenu must open")
+	picker.close_filter_menu()
+	assert(not picker.is_filter_menu_open(), "Filter submenu must close")
 	picker.free()
 	print("  -> OK.")
 	return true
