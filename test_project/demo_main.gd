@@ -16,6 +16,7 @@ const ArcadeHudBar = preload("res://addons/arcade_ui/arcade_hud_bar.gd")
 const ArcadeCountdownOverlay = preload("res://addons/arcade_ui/arcade_countdown_overlay.gd")
 const ArcadeAnnouncement = preload("res://addons/arcade_ui/arcade_announcement.gd")
 const ArcadeScorePopup = preload("res://addons/arcade_ui/arcade_score_popup.gd")
+const ArcadeArenaPicker = preload("res://addons/arcade_ui/arcade_arena_picker.gd")
 
 var singleplayer_profile: bool = false
 var selected_arena: int = 0
@@ -27,7 +28,7 @@ var demo_elapsed: float = 0.0
 
 var shell: ArcadeMenuShell
 var cards: Array[ArcadePlayerCard] = []
-var arena_btn: Button
+var arena_picker: ArcadeArenaPicker
 var profile_btn: Button
 var theme_btn: Button
 var test_over_btn: Button
@@ -109,15 +110,19 @@ func _ready() -> void:
 	shell.wire_players_cards(cards)
 
 	# ARENA
-	arena_btn = Button.new()
-	arena_btn.custom_minimum_size = Vector2(420, 48)
-	arena_btn.pressed.connect(func():
-		selected_arena = (selected_arena + 1) % 3
-		_update_arena()
-		_update_summary()
-	)
-	shell.arena_box.add_child(arena_btn)
-	shell.wire_subpage_focus(ArcadeMenuShell.Page.ARENA, [arena_btn])
+	arena_picker = ArcadeArenaPicker.new()
+	var demo_arenas: Array[Dictionary] = [
+		{"id": "alpha", "title": "Arena Alpha", "tags": ["Standard"], "subtitle": "Klassische 4-Spieler-Arena", "enabled": true},
+		{"id": "frost", "title": "Frost Peak", "tags": ["Eis"], "subtitle": "Rutschige Eisflächen", "enabled": true},
+		{"id": "cyber", "title": "Cyber Grid", "tags": ["Neon"], "subtitle": "Schnelle Neon-Plattform", "enabled": true},
+		{"id": "glacier", "title": "Glacier Run", "tags": ["Eis", "Retro"], "subtitle": "Kompaktes Eis-Labyrinth", "enabled": false},
+		{"id": "reactor", "title": "Reactor Core", "tags": ["Neon", "Standard"], "subtitle": "Enge Korridore", "enabled": true},
+		{"id": "temple", "title": "Retro Temple", "tags": ["Retro"], "subtitle": "Klassisches Pixel-Layout", "enabled": false},
+	]
+	arena_picker.set_arenas(demo_arenas)
+	arena_picker.pool_changed.connect(func(_ids): _update_summary())
+	shell.arena_box.add_child(arena_picker)
+	shell.wire_subpage_focus(ArcadeMenuShell.Page.ARENA, arena_picker.get_focus_controls())
 
 	# MATCH / PROFILE TOGGLE
 	profile_btn = Button.new()
@@ -223,12 +228,12 @@ func _apply_profile() -> void:
 		profile_btn.text = "PROFIL: COUCH MULTIPLAYER (WECHSELN)"
 
 func _update_arena() -> void:
-	var names := ["ARENA ALPHA", "STADION BETA", "DUNGEON GAMMA"]
-	arena_btn.text = "◀  AUSWAHL: %s  ▶" % names[selected_arena]
+	pass
 
 func _update_summary() -> void:
 	var p := "Singleplayer" if singleplayer_profile else "Multiplayer (4 Slots)"
-	shell.set_summary("Profil: %s | Pilot: %s" % [p, player_names[0]])
+	var pool_n := arena_picker.get_enabled_ids().size() if arena_picker else 0
+	shell.set_summary("Profil: %s | Pilot: %s | Arenen: %d" % [p, player_names[0], pool_n])
 
 func _refresh_lb() -> void:
 	if lb_container and lb:

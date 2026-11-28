@@ -12,6 +12,7 @@ const ArcadeHudBar = preload("res://addons/arcade_ui/arcade_hud_bar.gd")
 const ArcadeCountdownOverlay = preload("res://addons/arcade_ui/arcade_countdown_overlay.gd")
 const ArcadeAnnouncement = preload("res://addons/arcade_ui/arcade_announcement.gd")
 const ArcadeScorePopup = preload("res://addons/arcade_ui/arcade_score_popup.gd")
+const ArcadeArenaPicker = preload("res://addons/arcade_ui/arcade_arena_picker.gd")
 
 func _init() -> void:
 	call_deferred("_run_tests")
@@ -28,6 +29,7 @@ func _run_tests() -> void:
 	ok = ok and _test_leaderboard()
 	ok = ok and _test_demo_scene()
 	ok = ok and _test_hud_components()
+	ok = ok and _test_arena_picker()
 
 	if ok:
 		print("=== ALL GODOT-ARCADE-UI TESTS PASSED! ===\n")
@@ -186,5 +188,30 @@ func _test_hud_components() -> bool:
 	cd.free()
 	hud.free()
 	touch_layout.free()
+	print("  -> OK.")
+	return true
+
+func _test_arena_picker() -> bool:
+	print("[8/8] ArcadeArenaPicker...")
+	var picker := ArcadeArenaPicker.new()
+	root.add_child(picker)
+	var items: Array[Dictionary] = [
+		{"id": "a1", "title": "Alpha", "tags": ["Standard"], "enabled": true},
+		{"id": "a2", "title": "Frost", "tags": ["Eis"], "enabled": true},
+		{"id": "a3", "title": "Glacier", "tags": ["Eis"], "enabled": false},
+	]
+	picker.set_arenas(items)
+	assert(picker.get_enabled_ids().size() == 2)
+	picker.set_filter("Eis")
+	assert(picker.get_filtered_arenas().size() == 2)
+	picker.set_filtered_enabled(true)
+	assert(picker.get_enabled_ids().size() == 3)
+	picker.select_only("a2")
+	assert(picker.get_enabled_ids() == ["a2"])
+	picker.toggle_arena("a2")
+	assert(picker.get_enabled_ids() == ["a2"])
+	picker.enable_all()
+	assert(picker.get_enabled_ids().size() == 3)
+	picker.free()
 	print("  -> OK.")
 	return true
