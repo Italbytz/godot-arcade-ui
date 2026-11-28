@@ -74,16 +74,21 @@ func _ready() -> void:
 	add_child(announcement)
 
 	shell = ArcadeMenuShell.new("ARCADE UI SANDBOX")
-	shell.enable_extra_page("📊 BESTENLISTE")
+	shell.enable_extra_page("BESTENLISTE")
 	add_child(shell)
 	shell.start_requested.connect(_enter_demo_game)
 
 	# PLAYERS
-	var p_row := HBoxContainer.new()
+	var p_row := GridContainer.new()
+	p_row.columns = 4
 	p_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	p_row.add_theme_constant_override("separation", 12)
-	p_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	p_row.add_theme_constant_override("h_separation", 12)
+	p_row.add_theme_constant_override("v_separation", 12)
 	shell.players_box.add_child(p_row)
+	resized.connect(func():
+		var vw := size.x if size.x > 0.0 else get_viewport_rect().size.x
+		p_row.columns = 2 if vw < 860.0 else 4
+	)
 	var cols := [Color(0.9, 0.25, 0.25), Color(0.25, 0.55, 0.95), Color(0.95, 0.8, 0.2), Color(0.3, 0.85, 0.4)]
 	for i in range(4):
 		var c := ArcadePlayerCard.new(i, cols[i], false)
@@ -209,11 +214,11 @@ func toggle_profile() -> void:
 
 func _apply_profile() -> void:
 	if singleplayer_profile:
-		shell.set_singleplayer_mode(true, "🌍 LEVEL", "⚙️ OPTIONEN", "📊 HIGHSCORES")
+		shell.set_singleplayer_mode(true, "LEVEL", "OPTIONEN", "HIGHSCORES")
 		profile_btn.text = "PROFIL: SINGLEPLAYER (WECHSELN)"
 	else:
 		shell.set_singleplayer_mode(false)
-		shell.enable_extra_page("📊 BESTENLISTE")
+		shell.enable_extra_page("BESTENLISTE")
 		profile_btn.text = "PROFIL: COUCH MULTIPLAYER (WECHSELN)"
 
 func _update_arena() -> void:
@@ -270,7 +275,7 @@ func _trigger_demo_match_over() -> void:
 	if shell.audio:
 		shell.audio.stop_lobby_music()
 		shell.audio.play_sfx("victory")
-	match_over_overlay.open("🏆 DEMO SIEG 🏆", "%s — %d Punkte" % [player_names[0], maxi(100, demo_scores[0])])
+	match_over_overlay.open("DEMO SIEG", "%s — %d Punkte" % [player_names[0], maxi(100, demo_scores[0])])
 
 func _unhandled_input(event: InputEvent) -> void:
 	if in_game_banner.visible:
