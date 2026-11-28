@@ -33,6 +33,9 @@ var in_game_banner: Label
 
 func _ready() -> void:
 	lb = ArcadeLeaderboard.new("arcade_ui_demo")
+	if (lb.data.get("profiles", {}) as Dictionary).is_empty():
+		lb.record_match(["ALEX", "SAM", "KAI", "NOVA"], ["ALEX"], false, {"ALEX": 240, "SAM": 190, "KAI": 150, "NOVA": 110})
+		lb.record_match(["ALEX", "SAM", "KAI", "NOVA"], ["SAM"], false, {"ALEX": 180, "SAM": 260, "KAI": 140, "NOVA": 90})
 
 	var bg := ColorRect.new()
 	bg.color = Color(0.06, 0.09, 0.16)
@@ -48,13 +51,14 @@ func _ready() -> void:
 	in_game_banner.visible = false
 	add_child(in_game_banner)
 
-	shell = ArcadeMenuShell.new("ARCADE UI SANDBOX", "Evaluationsprojekt für Multiplayer & Singleplayer")
+	shell = ArcadeMenuShell.new("ARCADE UI SANDBOX")
 	shell.enable_extra_page("📊 BESTENLISTE")
 	add_child(shell)
 	shell.start_requested.connect(_enter_demo_game)
 
 	# PLAYERS
 	var p_row := HBoxContainer.new()
+	p_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	p_row.add_theme_constant_override("separation", 12)
 	p_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	shell.players_box.add_child(p_row)
@@ -74,7 +78,7 @@ func _ready() -> void:
 		c.name_clicked.connect(func(_s): name_modal.open(idx, player_names[idx]))
 		p_row.add_child(c)
 		cards.append(c)
-	ArcadeNav.wire_row_focus(cards, true)
+	shell.wire_players_cards(cards)
 
 	# ARENA
 	arena_btn = Button.new()
@@ -208,8 +212,8 @@ func _trigger_demo_match_over() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if in_game_banner.visible:
-		if event.is_action_pressed("ui_cancel"):
+		if ArcadeNav.is_start(event) or event.is_action_pressed("ui_cancel"):
 			get_tree().paused = true
 			pause_overlay.open()
-		elif event.is_action_pressed("ui_accept"):
+		elif ArcadeNav.is_confirm(event):
 			_trigger_demo_match_over()
