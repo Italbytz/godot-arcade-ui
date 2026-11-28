@@ -11,9 +11,11 @@ const ArcadePauseOverlay = preload("res://addons/arcade_ui/arcade_pause_overlay.
 const ArcadeMatchOverOverlay = preload("res://addons/arcade_ui/arcade_match_over_overlay.gd")
 const ArcadeLeaderboard = preload("res://addons/arcade_ui/arcade_leaderboard.gd")
 const ArcadeTouchOverlay = preload("res://addons/arcade_ui/arcade_touch_overlay.gd")
+const ArcadeTheme = preload("res://addons/arcade_ui/arcade_theme.gd")
 
 var singleplayer_profile: bool = false
 var selected_arena: int = 0
+var selected_preset: int = 0
 var player_names: Array[String] = ["ALEX", "SAM", "BOT 3", "BOT 4"]
 var player_ctrls: Array[String] = ["HUMAN (WASD)", "GAMEPAD 1", "AI BOT", "OFF"]
 
@@ -21,6 +23,7 @@ var shell: ArcadeMenuShell
 var cards: Array[ArcadePlayerCard] = []
 var arena_btn: Button
 var profile_btn: Button
+var theme_btn: Button
 var test_over_btn: Button
 var lb_btn: Button
 var lb_container: VBoxContainer
@@ -102,7 +105,18 @@ func _ready() -> void:
 	test_over_btn.custom_minimum_size = Vector2(440, 44)
 	test_over_btn.pressed.connect(_trigger_demo_match_over)
 	shell.match_box.add_child(test_over_btn)
-	shell.wire_subpage_focus(ArcadeMenuShell.Page.MATCH, [profile_btn, test_over_btn])
+
+	theme_btn = Button.new()
+	theme_btn.text = "THEME: RETRO GOLD"
+	theme_btn.custom_minimum_size = Vector2(440, 44)
+	theme_btn.pressed.connect(func():
+		selected_preset = (selected_preset + 1) % 5
+		var preset := selected_preset as ArcadeTheme.Preset
+		shell.apply_theme_preset(preset)
+		theme_btn.text = "THEME: %s" % ArcadeTheme.preset_name(preset)
+	)
+	shell.match_box.add_child(theme_btn)
+	shell.wire_subpage_focus(ArcadeMenuShell.Page.MATCH, [profile_btn, test_over_btn, theme_btn])
 
 	# EXTRA (Leaderboard)
 	var lb_row := HBoxContainer.new()
