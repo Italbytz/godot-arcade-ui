@@ -62,6 +62,7 @@ func _test_menu_shell_profiles() -> bool:
 
 	var sub_btn := Button.new()
 	shell.arena_box.add_child(sub_btn)
+	assert((shell.arena_box.get_parent() as ScrollContainer).follow_focus, "ArcadeMenuShell subpage ScrollContainer must have follow_focus = true")
 	shell.wire_subpage_focus(ArcadeMenuShell.Page.ARENA, [sub_btn])
 	assert(not str(sub_btn.focus_neighbor_bottom).is_empty(), "Subpage button must route synchronously to Back")
 
@@ -221,6 +222,7 @@ func _test_arena_picker() -> bool:
 	assert(picker.is_ancestor_of(root.gui_get_focus_owner()), "Focus must stay inside ArcadeArenaPicker after toggle_arena()")
 	picker.set_filter("AKTIV")
 	assert(is_instance_valid(root.gui_get_focus_owner()), "Focus must stay valid after set_filter()")
+	assert(picker._list_scroll.follow_focus, "ArcadeArenaPicker list ScrollContainer must have follow_focus = true")
 	picker.free()
 	print("  -> OK.")
 	return true
