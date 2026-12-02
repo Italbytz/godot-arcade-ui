@@ -253,6 +253,10 @@ func _test_arena_picker() -> bool:
 	assert(picker.get_enabled_ids() == ["a2"])
 	picker.toggle_arena("a2")
 	assert(picker.get_enabled_ids() == ["a2"])
+	picker.min_enabled = 0
+	picker.set_filtered_enabled(false)
+	assert(picker.get_enabled_ids().is_empty())
+	picker.min_enabled = 1
 	picker.enable_all()
 	assert(picker.get_enabled_ids().size() == 3)
 	var focus_target := picker.get_primary_focus_control()
