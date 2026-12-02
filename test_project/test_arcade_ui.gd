@@ -44,6 +44,16 @@ func _test_defaults() -> bool:
 	print("[1/6] ArcadeDefaults...")
 	var defs := ArcadeDefaults.detect_slot_modes(4)
 	assert(defs.size() == 4)
+	var saved_pad: Array[Dictionary] = [
+		{"kind": "gamepad", "device": 0},
+		{"kind": "bot", "device": -1},
+		{"kind": "bot", "device": -1},
+		{"kind": "bot", "device": -1},
+	]
+	var rec_no_pad := ArcadeDefaults.reconcile_slot_modes(saved_pad, [])
+	assert(rec_no_pad[0]["kind"] == "keyboard", "Disconnected gamepad must fall back to keyboard on slot 0")
+	var rec_with_pad := ArcadeDefaults.reconcile_slot_modes(saved_pad, [0])
+	assert(rec_with_pad[0]["kind"] == "gamepad", "Connected gamepad must be preserved")
 	print("  -> OK.")
 	return true
 
