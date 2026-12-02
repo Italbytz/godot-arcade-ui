@@ -2,6 +2,7 @@ extends SceneTree
 
 const ArcadeDefaults = preload("res://addons/arcade_ui/arcade_defaults.gd")
 const ArcadeLeaderboard = preload("res://addons/arcade_ui/arcade_leaderboard.gd")
+const ArcadeRankings = preload("res://addons/arcade_ui/arcade_rankings.gd")
 const ArcadeMatchOverOverlay = preload("res://addons/arcade_ui/arcade_match_over_overlay.gd")
 const ArcadeMenuShell = preload("res://addons/arcade_ui/arcade_menu_shell.gd")
 const ArcadeNameModal = preload("res://addons/arcade_ui/arcade_name_modal.gd")
@@ -27,6 +28,7 @@ func _run_tests() -> void:
 	ok = ok and _test_cards_and_modals()
 	ok = ok and _test_overlays()
 	ok = ok and _test_leaderboard()
+	ok = ok and _test_rankings()
 	ok = ok and _test_demo_scene()
 	ok = ok and _test_hud_components()
 	ok = ok and _test_arena_picker()
@@ -118,6 +120,36 @@ func _test_leaderboard() -> bool:
 	var txt := lb.format_table("Pts", 5)
 	assert("A" in txt and "50" in txt)
 	lb.reset_all()
+	print("  -> OK.")
+	return true
+
+func _test_rankings() -> bool:
+	print("ArcadeRankings...")
+	var id := "test_%d_%d" % [Time.get_unix_time_from_system(), Time.get_ticks_usec()]
+	var rankings := ArcadeRankings.new(id)
+	assert(rankings.record_result(" Alice ", {"score": 5, "kills": 2, "wins": 1}) == OK)
+	assert(rankings.record_result("alice", {"score": 7, "kills": 1, "wins": 0}) == OK)
+	assert(rankings.record_result("Bob", {"score": 9, "kills": 4, "wins": 1}) == OK)
+	var reloaded := ArcadeRankings.new(id)
+	var high := reloaded.get_entries("score", false)
+	assert(high.size() == 3 and high[0]["name"] == "Bob")
+	assert(high[1]["stats"]["kills"] == 1)
+	var eternal := reloaded.get_entries("score", true)
+	assert(eternal.size() == 2 and eternal[0]["name"] == "Alice")
+	assert(eternal[0]["stats"]["score"] == 12 and eternal[0]["stats"]["kills"] == 3)
+	assert(eternal[0]["stats"]["matches"] == 2)
+	assert(reloaded.get_entries("wins", true, 1).size() == 1)
+	var tied := reloaded.get_entries("wins", false, -1, "kills")
+	assert(tied[0]["name"] == "Bob" and tied[1]["name"] == "Alice")
+	var view := VBoxContainer.new()
+	root.add_child(view)
+	reloaded.populate_view(view, "score", {"score": "PUNKTE", "kills": "KILLS"}, true)
+	assert(view.get_child_count() == 3)
+	var row := view.get_child(1)
+	assert((row.get_child(1) as Label).text == "Alice")
+	assert((row.get_child(2) as Label).text == "12")
+	view.free()
+	assert(DirAccess.remove_absolute(ProjectSettings.globalize_path(reloaded.save_path)) == OK)
 	print("  -> OK.")
 	return true
 

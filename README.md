@@ -10,6 +10,7 @@ Einheitliches, **code-first UI- & Menü-Addon** für Godot 4 (Couch-Multiplayer 
 - `ArcadePauseOverlay`: Einheitliches Pause-Menü (`ESC` / `Start`) inkl. Lautstärke-Regler und Lobby-Rückkehr.
 - `ArcadeMatchOverOverlay`: Sieger-/Game-Over-Overlay mit Rematch- und Lobby-Option.
 - `ArcadeLeaderboard`: Lokale JSON-Bestenliste (`user://arcade_leaderboard_<game_id>.json`).
+- `ArcadeRankings`: getrennte Einzel-Highscores und kumulierte Rangliste mit frei definierbaren Statistiken; bestehende Bestenlisten bleiben unverändert.
 - `ArcadeTouchOverlay`: Virtueller Stick & Action-Buttons (auf Touch-Geräten aktiv).
 - `ArcadeNav`, `ArcadeTheme`, `ArcadeDefaults`: Gamepad-Fokus-Verdrahtung, einheitliches Dark-Arcade-Theme und Controller-Auto-Erkennung.
 
@@ -66,6 +67,19 @@ func _ready() -> void:
 ```
 
 Für **Couch-Multiplayer (1–4 Spieler)** einfach `set_singleplayer_mode(false)` (Standard) verwenden und bis zu 4 `ArcadePlayerCard`s in `shell.players_box` einhängen.
+
+### Einzel- und ewige Ranglisten
+
+`ArcadeRankings` speichert neue Ergebnisse separat unter `user://arcade_rankings_<game_id>.json`. Frühere Ergebnisse werden nicht importiert. Namen werden nach Entfernen äußerer Leerzeichen ohne Beachtung der Groß-/Kleinschreibung zusammengefasst. Das Spiel liefert die Statistiken und wählt die Sortierspalte:
+
+```gdscript
+var rankings := ArcadeRankings.new("mein_spiel")
+rankings.record_result("Alex", {"score": 100, "kills": 4})
+rankings.populate_view(list_container, "score", {"score": "PUNKTE", "kills": "KILLS"}, false) # Einzel-Highscores
+rankings.populate_view(list_container, "score", {"score": "PUNKTE", "kills": "KILLS"}, true) # Ewige Rangliste
+```
+
+In der ewigen Rangliste wird `matches` automatisch gezählt und darf nicht als Statistik übergeben werden. Optional legt `tie_breaker` bei Gleichstand eine zweite absteigend sortierte Statistik fest; `limit = -1` zeigt alle Einträge. `record_result` und `reset_all` liefern bei Speicherfehlern einen Godot-Fehlercode.
 
 ---
 
