@@ -34,6 +34,13 @@ var theme_btn: Button
 var test_over_btn: Button
 var lb_btn: Button
 var lb_container: VBoxContainer
+var lb_panel: VBoxContainer
+var music_panel: VBoxContainer
+var music_list_container: VBoxContainer
+var music_status_lbl: Label
+var music_player: AudioStreamPlayer
+var music_filter: String = "all"
+var music_tracks: Array[Dictionary] = []
 var pause_overlay: ArcadePauseOverlay
 var match_over_overlay: ArcadeMatchOverOverlay
 var name_modal: ArcadeNameModal
@@ -76,7 +83,7 @@ func _ready() -> void:
 
 	shell = ArcadeMenuShell.new("ARCADE UI SANDBOX")
 	shell.set_branding_enabled(true)
-	shell.enable_extra_page("BESTENLISTE")
+	shell.enable_extra_page("BESTENLISTE / MUSIK")
 	add_child(shell)
 	shell.start_requested.connect(_enter_demo_game)
 
@@ -148,11 +155,30 @@ func _ready() -> void:
 	shell.match_box.add_child(theme_btn)
 	shell.wire_subpage_focus(ArcadeMenuShell.Page.MATCH, [profile_btn, test_over_btn, theme_btn])
 
-	# EXTRA (Leaderboard)
+	# EXTRA (Leaderboard & Music Preview)
+	var extra_mode_row := HBoxContainer.new()
+	extra_mode_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	extra_mode_row.add_theme_constant_override("separation", 12)
+	shell.extra_box.add_child(extra_mode_row)
+	var mode_lb_btn := Button.new()
+	mode_lb_btn.text = "BESTENLISTE"
+	mode_lb_btn.custom_minimum_size = Vector2(200, 38)
+	extra_mode_row.add_child(mode_lb_btn)
+	var mode_music_btn := Button.new()
+	mode_music_btn.text = "MUSIK-VORSCHAU"
+	mode_music_btn.custom_minimum_size = Vector2(220, 38)
+	extra_mode_row.add_child(mode_music_btn)
+
+	lb_panel = VBoxContainer.new()
+	lb_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lb_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	lb_panel.add_theme_constant_override("separation", 8)
+	shell.extra_box.add_child(lb_panel)
+
 	var lb_row := HBoxContainer.new()
 	lb_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	lb_row.add_theme_constant_override("separation", 12)
-	shell.extra_box.add_child(lb_row)
+	lb_panel.add_child(lb_row)
 	lb_btn = Button.new()
 	lb_btn.text = "REFRESH"
 	lb_btn.custom_minimum_size = Vector2(180, 40)
@@ -167,16 +193,36 @@ func _ready() -> void:
 	)
 	lb_row.add_child(lb_reset)
 	var lb_scroll := ScrollContainer.new()
-	lb_scroll.custom_minimum_size = Vector2(700, 250)
+	lb_scroll.custom_minimum_size = Vector2(700, 220)
 	lb_scroll.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	lb_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	shell.extra_box.add_child(lb_scroll)
+	lb_panel.add_child(lb_scroll)
 	lb_container = VBoxContainer.new()
 	lb_container.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	lb_container.add_theme_constant_override("separation", 6)
 	lb_scroll.add_child(lb_container)
+
+	music_panel = VBoxContainer.new()
+	music_panel.visible = false
+	music_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	music_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	music_panel.add_theme_constant_override("separation", 8)
+	shell.extra_box.add_child(music_panel)
+
+	_setup_music_preview()
+
+	mode_lb_btn.pressed.connect(func():
+		lb_panel.visible = true
+		music_panel.visible = false
+	)
+	mode_music_btn.pressed.connect(func():
+		lb_panel.visible = false
+		music_panel.visible = true
+	)
+
+	ArcadeNav.wire_row_focus([mode_lb_btn, mode_music_btn], true)
 	ArcadeNav.wire_row_focus([lb_btn, lb_reset], true)
-	shell.wire_subpage_focus(ArcadeMenuShell.Page.EXTRA, [lb_btn])
+	shell.wire_subpage_focus(ArcadeMenuShell.Page.EXTRA, [mode_lb_btn])
 
 	# OVERLAYS
 	pause_overlay = ArcadePauseOverlay.new()
@@ -224,7 +270,7 @@ func _apply_profile() -> void:
 		profile_btn.text = "PROFIL: SINGLEPLAYER (WECHSELN)"
 	else:
 		shell.set_singleplayer_mode(false)
-		shell.enable_extra_page("BESTENLISTE")
+		shell.enable_extra_page("BESTENLISTE / MUSIK")
 		profile_btn.text = "PROFIL: COUCH MULTIPLAYER (WECHSELN)"
 
 func _update_arena() -> void:
@@ -250,6 +296,7 @@ func _enter_lobby() -> void:
 	shell.show_page(ArcadeMenuShell.Page.MAIN)
 
 func _enter_demo_game() -> void:
+	_stop_music_preview()
 	shell.visible = false
 	match_over_overlay.visible = false
 	in_game_banner.visible = true
@@ -299,3 +346,112 @@ func _unhandled_input(event: InputEvent) -> void:
 				shell.audio.play_sfx("confirm")
 			if demo_scores[0] >= 100:
 				_trigger_demo_match_over()
+
+func _setup_music_preview() -> void:
+	music_player = AudioStreamPlayer.new()
+	music_player.bus = &"Music" if AudioServer.get_bus_index(&"Music") >= 0 else &"Master"
+	music_player.finished.connect(func():
+		if music_player.stream != null:
+			music_player.play()
+	)
+	add_child(music_player)
+
+	var filter_row := HBoxContainer.new()
+	filter_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	filter_row.add_theme_constant_override("separation", 8)
+	music_panel.add_child(filter_row)
+
+	for pair in [["ALLE", "all"], ["KLASSIK", "classical"], ["ARCADE", "arcade"]]:
+		var btn := Button.new()
+		btn.text = pair[0]
+		btn.custom_minimum_size = Vector2(120, 34)
+		var f_key: String = pair[1]
+		btn.pressed.connect(func():
+			music_filter = f_key
+			_populate_music_list()
+		)
+		filter_row.add_child(btn)
+
+	var stop_btn := Button.new()
+	stop_btn.text = "STOP"
+	stop_btn.custom_minimum_size = Vector2(110, 34)
+	stop_btn.pressed.connect(_stop_music_preview)
+	filter_row.add_child(stop_btn)
+
+	music_status_lbl = Label.new()
+	music_status_lbl.text = "Track auswählen zum Anhören (Loop)"
+	music_status_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	music_status_lbl.add_theme_font_size_override("font_size", 13)
+	music_panel.add_child(music_status_lbl)
+
+	var m_scroll := ScrollContainer.new()
+	m_scroll.custom_minimum_size = Vector2(740, 210)
+	m_scroll.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	m_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	music_panel.add_child(m_scroll)
+	music_list_container = VBoxContainer.new()
+	music_list_container.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	music_list_container.add_theme_constant_override("separation", 5)
+	m_scroll.add_child(music_list_container)
+
+	_scan_music_tracks()
+	_populate_music_list()
+
+func _scan_music_tracks() -> void:
+	music_tracks.clear()
+	var dir := DirAccess.open("res://assets/audio/music")
+	if dir == null:
+		return
+	var files: Array[String] = []
+	dir.list_dir_begin()
+	var fn := dir.get_next()
+	while fn != "":
+		if not dir.current_is_dir() and fn.ends_with(".ogg"):
+			files.append(fn)
+		fn = dir.get_next()
+	dir.list_dir_end()
+	files.sort()
+	for f in files:
+		var cat := "arcade" if f.begins_with("arcade_") else "classical"
+		var label := f.trim_suffix(".ogg").replace("_", " ").capitalize()
+		music_tracks.append({
+			"file": f,
+			"path": "res://assets/audio/music/" + f,
+			"cat": cat,
+			"label": label,
+		})
+
+func _populate_music_list() -> void:
+	if not music_list_container:
+		return
+	for ch in music_list_container.get_children():
+		ch.queue_free()
+	for t in music_tracks:
+		if music_filter != "all" and String(t["cat"]) != music_filter:
+			continue
+		var btn := Button.new()
+		var prefix := "[KLASSIK] " if String(t["cat"]) == "classical" else "[ARCADE]  "
+		btn.text = prefix + String(t["label"])
+		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		btn.custom_minimum_size = Vector2(700, 34)
+		var p: String = t["path"]
+		var lbl: String = t["label"]
+		btn.pressed.connect(func(): _play_music_preview(p, lbl))
+		music_list_container.add_child(btn)
+
+func _play_music_preview(path: String, label: String) -> void:
+	if shell and shell.audio:
+		shell.audio.stop_lobby_music()
+	var stream := load(path)
+	if stream is AudioStreamOggVorbis:
+		(stream as AudioStreamOggVorbis).loop = true
+	music_player.stream = stream
+	music_player.play()
+	if music_status_lbl:
+		music_status_lbl.text = "PLAYING: " + label
+
+func _stop_music_preview() -> void:
+	if music_player and music_player.playing:
+		music_player.stop()
+	if music_status_lbl:
+		music_status_lbl.text = "Gestoppt — Track auswählen zum Anhören"
