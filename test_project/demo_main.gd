@@ -17,6 +17,8 @@ const ArcadeCountdownOverlay = preload("res://addons/arcade_ui/arcade_countdown_
 const ArcadeAnnouncement = preload("res://addons/arcade_ui/arcade_announcement.gd")
 const ArcadeScorePopup = preload("res://addons/arcade_ui/arcade_score_popup.gd")
 const ArcadeArenaPicker = preload("res://addons/arcade_ui/arcade_arena_picker.gd")
+const ArcadeTournament = preload("res://addons/arcade_ui/arcade_tournament.gd")
+const ArcadeSeriesOverlay = preload("res://addons/arcade_ui/arcade_series_overlay.gd")
 
 var singleplayer_profile: bool = false
 var selected_arena: int = 0
@@ -32,6 +34,10 @@ var arena_picker: ArcadeArenaPicker
 var profile_btn: Button
 var theme_btn: Button
 var test_over_btn: Button
+var series_mode_btn: Button
+var series_mode_idx: int = 0
+var tournament: ArcadeTournament
+var series_overlay: ArcadeSeriesOverlay
 var lb_btn: Button
 var lb_container: VBoxContainer
 var lb_panel: VBoxContainer
@@ -153,7 +159,17 @@ func _ready() -> void:
 		theme_btn.text = "THEME: %s" % ArcadeTheme.preset_name(preset)
 	)
 	shell.match_box.add_child(theme_btn)
-	shell.wire_subpage_focus(ArcadeMenuShell.Page.MATCH, [profile_btn, test_over_btn, theme_btn])
+	series_mode_btn = Button.new()
+	series_mode_btn.text = "MODUS: EINZELMATCH"
+	series_mode_btn.custom_minimum_size = Vector2(440, 44)
+	series_mode_btn.pressed.connect(func():
+		series_mode_idx = (series_mode_idx + 1) % 3
+		var labels := ["MODUS: EINZELMATCH", "MODUS: FIRST TO 2", "MODUS: 3-RUNDEN-CUP"]
+		series_mode_btn.text = labels[series_mode_idx]
+	)
+	shell.match_box.add_child(series_mode_btn)
+
+	shell.wire_subpage_focus(ArcadeMenuShell.Page.MATCH, [profile_btn, test_over_btn, theme_btn, series_mode_btn])
 
 	# EXTRA (Leaderboard & Music Preview)
 	var extra_mode_row := HBoxContainer.new()
@@ -242,6 +258,12 @@ func _ready() -> void:
 	match_over_overlay.rematch_pressed.connect(_enter_demo_game)
 	match_over_overlay.lobby_pressed.connect(_enter_lobby)
 
+	tournament = ArcadeTournament.new()
+	series_overlay = ArcadeSeriesOverlay.new()
+	add_child(series_overlay)
+	series_overlay.next_round_pressed.connect(_start_next_demo_round)
+	series_overlay.lobby_pressed.connect(_enter_lobby)
+
 	name_modal = ArcadeNameModal.new()
 	add_child(name_modal)
 	name_modal.name_confirmed.connect(func(s_idx: int, new_name: String):
@@ -297,8 +319,23 @@ func _enter_lobby() -> void:
 
 func _enter_demo_game() -> void:
 	_stop_music_preview()
+	var t_mode := ArcadeTournament.Mode.SINGLE
+	var t_target := 1
+	if series_mode_idx == 1:
+		t_mode = ArcadeTournament.Mode.FIRST_TO
+		t_target = 2
+	elif series_mode_idx == 2:
+		t_mode = ArcadeTournament.Mode.FIXED_ROUNDS
+		t_target = 3
+	tournament.start(player_names.slice(0, 3), arena_picker.get_enabled_ids(), t_mode, t_target, true)
+	_start_next_demo_round(false)
+
+func _start_next_demo_round(advance: bool = true) -> void:
+	if advance:
+		tournament.advance_round()
 	shell.visible = false
 	match_over_overlay.visible = false
+	series_overlay.visible = false
 	in_game_banner.visible = true
 	demo_scores = [0, 0, 0, 0]
 	demo_elapsed = 0.0
@@ -320,15 +357,23 @@ func _process(delta: float) -> void:
 		hud_bar.set_timer(demo_elapsed)
 
 func _trigger_demo_match_over() -> void:
-	lb.record_match([player_names[0]], [player_names[0]], false, {player_names[0]: maxi(100, demo_scores[0])})
-	_refresh_lb()
+	if tournament.participants.is_empty():
+		tournament.start(player_names.slice(0, 3), arena_picker.get_enabled_ids(), ArcadeTournament.Mode.SINGLE, 1)
+	var res := tournament.record_round_winner(player_names[0], 1)
 	shell.visible = false
 	in_game_banner.visible = false
 	hud_bar.visible = false
+	if not bool(res["is_series_over"]):
+		if shell.audio:
+			shell.audio.play_sfx("confirm")
+		series_overlay.open(int(res["round"]), res["standings"], tournament.progress_label())
+		return
+	tournament.apply_to_leaderboard(lb)
+	_refresh_lb()
 	if shell.audio:
 		shell.audio.stop_lobby_music()
 		shell.audio.play_sfx("victory")
-	match_over_overlay.open("DEMO SIEG", "%s — %d Punkte" % [player_names[0], maxi(100, demo_scores[0])])
+	match_over_overlay.open("DEMO SIEG", "%s — %s" % [tournament.champion(), tournament.progress_label()])
 
 func _unhandled_input(event: InputEvent) -> void:
 	if in_game_banner.visible:

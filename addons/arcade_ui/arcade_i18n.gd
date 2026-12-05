@@ -42,7 +42,12 @@ const STRINGS := {
 	"PICKER_POOL_OFF": {"de": "IM POOL: AUS", "en": "IN POOL: OFF"},
 	"PICKER_ON": {"de": "AN", "en": "ON"},
 	"PICKER_OFF": {"de": "AUS", "en": "OFF"},
-	"PICKER_FILTER_FMT": {"de": "FILTER: %s (%d)", "en": "FILTER: %s (%d)"}
+	"PICKER_FILTER_FMT": {"de": "FILTER: %s (%d)", "en": "FILTER: %s (%d)"},
+	"SERIES_ROUND_OVER_FMT": {"de": "RUNDE %d BEENDET", "en": "ROUND %d COMPLETE"},
+	"SERIES_NEXT_ROUND": {"de": "▶ NÄCHSTE RUNDE", "en": "▶ NEXT ROUND"},
+	"SERIES_CHAMPION_FMT": {"de": "🏆 TURNIERSIEGER: %s", "en": "🏆 CHAMPION: %s"},
+	"SERIES_ROUND_FMT": {"de": "RUNDE %d / %d", "en": "ROUND %d / %d"},
+	"SERIES_TARGET_FMT": {"de": "RUNDE %d  •  ZIEL: %d", "en": "ROUND %d  •  TARGET: %d"}
 }
 
 static func is_english() -> bool:

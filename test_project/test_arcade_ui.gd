@@ -14,6 +14,8 @@ const ArcadeCountdownOverlay = preload("res://addons/arcade_ui/arcade_countdown_
 const ArcadeAnnouncement = preload("res://addons/arcade_ui/arcade_announcement.gd")
 const ArcadeScorePopup = preload("res://addons/arcade_ui/arcade_score_popup.gd")
 const ArcadeArenaPicker = preload("res://addons/arcade_ui/arcade_arena_picker.gd")
+const ArcadeTournament = preload("res://addons/arcade_ui/arcade_tournament.gd")
+const ArcadeSeriesOverlay = preload("res://addons/arcade_ui/arcade_series_overlay.gd")
 
 func _init() -> void:
 	call_deferred("_run_tests")
@@ -32,6 +34,7 @@ func _run_tests() -> void:
 	ok = ok and _test_demo_scene()
 	ok = ok and _test_hud_components()
 	ok = ok and _test_arena_picker()
+	ok = ok and _test_tournament_and_series_overlay()
 
 	if ok:
 		print("=== ALL GODOT-ARCADE-UI TESTS PASSED! ===\n")
@@ -274,5 +277,37 @@ func _test_arena_picker() -> bool:
 	picker.close_filter_menu()
 	assert(not picker.is_filter_menu_open(), "Filter submenu must close")
 	picker.free()
+	print("  -> OK.")
+	return true
+
+func _test_tournament_and_series_overlay() -> bool:
+	print("[9/9] ArcadeTournament & ArcadeSeriesOverlay...")
+	var t := ArcadeTournament.new()
+	# 1. FIRST_TO 2 wins
+	t.start(["ALEX", "SAM"], ["a1", "a2"], ArcadeTournament.Mode.FIRST_TO, 2, false)
+	assert(t.current_arena() == "a1")
+	var r1 := t.record_round_winner("ALEX")
+	assert(not r1["is_series_over"])
+	assert(t.advance_round() == "a2")
+	var r2 := t.record_round_winner("ALEX")
+	assert(r2["is_series_over"])
+	assert(t.champion() == "ALEX")
+
+	# 2. FIXED_ROUNDS 2 with placements
+	t.start(["ALEX", "SAM", "KAI"], ["a1", "a2"], ArcadeTournament.Mode.FIXED_ROUNDS, 2, false)
+	var p1 := t.record_round_placements(["SAM", "ALEX", "KAI"])
+	assert(not p1["is_series_over"])
+	t.advance_round()
+	var p2 := t.record_round_placements(["ALEX", "SAM", "KAI"])
+	assert(p2["is_series_over"])
+	assert(t.standings()[0]["score"] == 16)
+
+	# 3. ArcadeSeriesOverlay UI
+	var ov := ArcadeSeriesOverlay.new()
+	root.add_child(ov)
+	ov.open(1, t.standings(), "NEXT ARENA: A2")
+	assert(ov.visible)
+	assert(ov.standings_box.get_child_count() == 3)
+	ov.free()
 	print("  -> OK.")
 	return true
