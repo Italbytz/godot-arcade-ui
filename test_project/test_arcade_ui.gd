@@ -323,5 +323,12 @@ func _test_tournament_and_series_overlay() -> bool:
 	(ctrl["target_btn"] as Button).emit_signal("pressed")
 	assert((ctrl["get_target"] as Callable).call() == 4)
 	box.free()
+
+	# 5. MatchOverOverlay shows final standings table when passed
+	var mo := ArcadeMatchOverOverlay.new()
+	root.add_child(mo)
+	mo.open("SIEG", "ALEX — RUNDE 2 / 2", "▶ REMATCH", t.standings())
+	assert(mo.custom_box.get_child_count() == 3)
+	mo.free()
 	print("  -> OK.")
 	return true

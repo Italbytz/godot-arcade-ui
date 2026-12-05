@@ -101,25 +101,30 @@ func set_arcade_accent(accent: Color) -> void:
 		title_label.add_theme_color_override("font_color", accent.lightened(0.1))
 
 
+static func populate_standings(box: VBoxContainer, standings: Array[Dictionary], accent: Color) -> void:
+	if box == null:
+		return
+	for ch in box.get_children():
+		ch.queue_free()
+	for i in range(standings.size()):
+		var row_data: Dictionary = standings[i]
+		var row := Label.new()
+		row.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		row.add_theme_font_size_override("font_size", 18)
+		var medal := "🥇 " if i == 0 else ("🥈 " if i == 1 else ("🥉 " if i == 2 else "   "))
+		row.text = "%s%d. %s — %d PKT" % [medal, i + 1, str(row_data.get("name", "")), int(row_data.get("score", 0))]
+		if i == 0:
+			row.add_theme_color_override("font_color", accent.lightened(0.15))
+		box.add_child(row)
+
+
 func open(round_num: int, standings: Array[Dictionary], subtitle: String = "") -> void:
 	if title_label:
 		title_label.text = ArcadeI18n.t("SERIES_ROUND_OVER_FMT") % round_num
 	if subtitle_label:
 		subtitle_label.text = subtitle
 		subtitle_label.visible = subtitle != ""
-	if standings_box:
-		for ch in standings_box.get_children():
-			ch.queue_free()
-		for i in range(standings.size()):
-			var row_data: Dictionary = standings[i]
-			var row := Label.new()
-			row.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			row.add_theme_font_size_override("font_size", 18)
-			var medal := "🥇 " if i == 0 else ("🥈 " if i == 1 else ("🥉 " if i == 2 else "   "))
-			row.text = "%s%d. %s — %d PKT" % [medal, i + 1, str(row_data.get("name", "")), int(row_data.get("score", 0))]
-			if i == 0:
-				row.add_theme_color_override("font_color", _accent_color.lightened(0.15))
-			standings_box.add_child(row)
+	populate_standings(standings_box, standings, _accent_color)
 	if next_btn:
 		next_btn.text = ArcadeI18n.t("SERIES_NEXT_ROUND")
 	if lobby_btn:

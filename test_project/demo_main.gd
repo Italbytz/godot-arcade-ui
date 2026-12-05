@@ -357,7 +357,8 @@ func _trigger_demo_match_over() -> void:
 	if shell.audio:
 		shell.audio.stop_lobby_music()
 		shell.audio.play_sfx("victory")
-	match_over_overlay.open("DEMO SIEG", "%s — %s" % [tournament.champion(), tournament.progress_label()])
+	var final_standings: Array[Dictionary] = res["standings"] if tournament.mode != ArcadeTournament.Mode.SINGLE else ([] as Array[Dictionary])
+	match_over_overlay.open("DEMO SIEG", "%s — %s" % [tournament.champion(), tournament.progress_label()], "▶ REMATCH", final_standings)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if in_game_banner.visible:
