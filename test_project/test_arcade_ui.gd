@@ -17,6 +17,7 @@ const ArcadeArenaPicker = preload("res://addons/arcade_ui/arcade_arena_picker.gd
 const ArcadeTournament = preload("res://addons/arcade_ui/arcade_tournament.gd")
 const ArcadeSeriesOverlay = preload("res://addons/arcade_ui/arcade_series_overlay.gd")
 const ArcadeLeaderboardView = preload("res://addons/arcade_ui/arcade_leaderboard_view.gd")
+const ArcadeThemes = preload("res://addons/arcade_ui/arcade_themes.gd")
 
 func _init() -> void:
 	call_deferred("_run_tests")
@@ -346,5 +347,9 @@ func _test_tournament_and_series_overlay() -> bool:
 	pcard.set_ctrl_mode(ArcadePlayerCard.CtrlMode.KB_ARROWS)
 	assert(pcard.ctrl_btn.text == "HUMAN (PFEILE)")
 	pcard.free()
+
+	assert(ArcadeThemes.all_ids().size() == 4)
+	assert(ArcadeThemes.display_name(ArcadeThemes.ID_SOUNDSYSTEM) != "")
+	assert(ArcadeThemes.accent_color(ArcadeThemes.ID_CYBER) == Color(0.0, 0.92, 1.0))
 	print("  -> OK.")
 	return true
