@@ -180,3 +180,86 @@ func _summary_dict() -> Dictionary:
 		"champion": champion(),
 		"standings": standings(),
 	}
+
+
+## Erzeugt die einheitliche 2-Zeilen-Steuerung (MODUS + editierbares ZIEL/RUNDEN) für `shell.match_box`.
+## Gibt ein Dictionary mit {"mode_btn": Button, "target_btn": Button, "get_mode": Callable, "get_target": Callable, "refresh": Callable} zurück.
+static func build_match_controls(
+	parent: Control,
+	initial_mode: int = Mode.FIRST_TO,
+	initial_target: int = 3,
+	min_target: int = 2,
+	max_target: int = 10,
+	on_changed: Callable = Callable()
+) -> Dictionary:
+	var ArcadeI18n := preload("res://addons/arcade_ui/arcade_i18n.gd")
+	var state := {
+		"mode": initial_mode,
+		"target": clampi(initial_target, min_target, max_target),
+	}
+
+	var mode_btn := Button.new()
+	mode_btn.custom_minimum_size = Vector2(440, 44)
+	mode_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	parent.add_child(mode_btn)
+
+	var target_btn := Button.new()
+	target_btn.custom_minimum_size = Vector2(440, 44)
+	target_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	parent.add_child(target_btn)
+
+	var refresh := func() -> void:
+		var m := int(state["mode"])
+		var tgt := int(state["target"])
+		match m:
+			Mode.SINGLE:
+				mode_btn.text = ArcadeI18n.t("SERIES_MODE_SINGLE")
+				target_btn.visible = false
+			Mode.FIRST_TO:
+				mode_btn.text = ArcadeI18n.t("SERIES_MODE_FIRST_TO")
+				target_btn.text = ArcadeI18n.t("SERIES_TARGET_WINS_FMT") % tgt
+				target_btn.visible = true
+			Mode.FIXED_ROUNDS:
+				mode_btn.text = ArcadeI18n.t("SERIES_MODE_CUP")
+				target_btn.text = ArcadeI18n.t("SERIES_TARGET_ROUNDS_FMT") % tgt
+				target_btn.visible = true
+
+	var step_target := func(delta: int) -> void:
+		var cur := int(state["target"]) + delta
+		if cur > max_target:
+			cur = min_target
+		elif cur < min_target:
+			cur = max_target
+		state["target"] = cur
+		refresh.call()
+		if on_changed.is_valid():
+			on_changed.call(int(state["mode"]), int(state["target"]))
+
+	mode_btn.pressed.connect(func() -> void:
+		state["mode"] = (int(state["mode"]) + 1) % 3
+		refresh.call()
+		if on_changed.is_valid():
+			on_changed.call(int(state["mode"]), int(state["target"]))
+	)
+
+	target_btn.pressed.connect(func() -> void:
+		step_target.call(1)
+	)
+
+	target_btn.gui_input.connect(func(ev: InputEvent) -> void:
+		if ev.is_action_pressed("ui_left"):
+			step_target.call(-1)
+			target_btn.accept_event()
+		elif ev.is_action_pressed("ui_right"):
+			step_target.call(1)
+			target_btn.accept_event()
+	)
+
+	refresh.call()
+	return {
+		"mode_btn": mode_btn,
+		"target_btn": target_btn,
+		"get_mode": func() -> int: return int(state["mode"]),
+		"get_target": func() -> int: return 1 if int(state["mode"]) == Mode.SINGLE else int(state["target"]),
+		"refresh": refresh,
+	}

@@ -47,7 +47,12 @@ const STRINGS := {
 	"SERIES_NEXT_ROUND": {"de": "▶ NÄCHSTE RUNDE", "en": "▶ NEXT ROUND"},
 	"SERIES_CHAMPION_FMT": {"de": "🏆 TURNIERSIEGER: %s", "en": "🏆 CHAMPION: %s"},
 	"SERIES_ROUND_FMT": {"de": "RUNDE %d / %d", "en": "ROUND %d / %d"},
-	"SERIES_TARGET_FMT": {"de": "RUNDE %d  •  ZIEL: %d", "en": "ROUND %d  •  TARGET: %d"}
+	"SERIES_TARGET_FMT": {"de": "RUNDE %d  •  ZIEL: %d", "en": "ROUND %d  •  TARGET: %d"},
+	"SERIES_MODE_SINGLE": {"de": "MODUS: EINZELMATCH", "en": "MODE: SINGLE MATCH"},
+	"SERIES_MODE_FIRST_TO": {"de": "MODUS: FIRST TO N", "en": "MODE: FIRST TO N"},
+	"SERIES_MODE_CUP": {"de": "MODUS: CUP (N RUNDEN)", "en": "MODE: CUP (N ROUNDS)"},
+	"SERIES_TARGET_WINS_FMT": {"de": "◀ SIEGE ZUM WIN: %d ▶", "en": "◀ WINS TO WIN: %d ▶"},
+	"SERIES_TARGET_ROUNDS_FMT": {"de": "◀ RUNDEN: %d ▶", "en": "◀ ROUNDS: %d ▶"}
 }
 
 static func is_english() -> bool:

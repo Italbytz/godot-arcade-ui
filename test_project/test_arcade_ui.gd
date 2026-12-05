@@ -309,5 +309,19 @@ func _test_tournament_and_series_overlay() -> bool:
 	assert(ov.visible)
 	assert(ov.standings_box.get_child_count() == 3)
 	ov.free()
+
+	# 4. Editable 2-row series controls
+	var box := VBoxContainer.new()
+	root.add_child(box)
+	var ctrl := ArcadeTournament.build_match_controls(box, ArcadeTournament.Mode.SINGLE, 3, 2, 7)
+	assert((ctrl["get_mode"] as Callable).call() == ArcadeTournament.Mode.SINGLE)
+	assert((ctrl["get_target"] as Callable).call() == 1)
+	assert(not (ctrl["target_btn"] as Button).visible)
+	(ctrl["mode_btn"] as Button).emit_signal("pressed")
+	assert((ctrl["get_mode"] as Callable).call() == ArcadeTournament.Mode.FIRST_TO)
+	assert((ctrl["target_btn"] as Button).visible)
+	(ctrl["target_btn"] as Button).emit_signal("pressed")
+	assert((ctrl["get_target"] as Callable).call() == 4)
+	box.free()
 	print("  -> OK.")
 	return true

@@ -34,8 +34,7 @@ var arena_picker: ArcadeArenaPicker
 var profile_btn: Button
 var theme_btn: Button
 var test_over_btn: Button
-var series_mode_btn: Button
-var series_mode_idx: int = 0
+var series_controls: Dictionary = {}
 var tournament: ArcadeTournament
 var series_overlay: ArcadeSeriesOverlay
 var lb_btn: Button
@@ -159,17 +158,8 @@ func _ready() -> void:
 		theme_btn.text = "THEME: %s" % ArcadeTheme.preset_name(preset)
 	)
 	shell.match_box.add_child(theme_btn)
-	series_mode_btn = Button.new()
-	series_mode_btn.text = "MODUS: EINZELMATCH"
-	series_mode_btn.custom_minimum_size = Vector2(440, 44)
-	series_mode_btn.pressed.connect(func():
-		series_mode_idx = (series_mode_idx + 1) % 3
-		var labels := ["MODUS: EINZELMATCH", "MODUS: FIRST TO 2", "MODUS: 3-RUNDEN-CUP"]
-		series_mode_btn.text = labels[series_mode_idx]
-	)
-	shell.match_box.add_child(series_mode_btn)
-
-	shell.wire_subpage_focus(ArcadeMenuShell.Page.MATCH, [profile_btn, test_over_btn, theme_btn, series_mode_btn])
+	series_controls = ArcadeTournament.build_match_controls(shell.match_box, ArcadeTournament.Mode.FIRST_TO, 3, 2, 10)
+	shell.wire_subpage_focus(ArcadeMenuShell.Page.MATCH, [profile_btn, test_over_btn, theme_btn, series_controls["mode_btn"], series_controls["target_btn"]])
 
 	# EXTRA (Leaderboard & Music Preview)
 	var extra_mode_row := HBoxContainer.new()
@@ -319,14 +309,8 @@ func _enter_lobby() -> void:
 
 func _enter_demo_game() -> void:
 	_stop_music_preview()
-	var t_mode := ArcadeTournament.Mode.SINGLE
-	var t_target := 1
-	if series_mode_idx == 1:
-		t_mode = ArcadeTournament.Mode.FIRST_TO
-		t_target = 2
-	elif series_mode_idx == 2:
-		t_mode = ArcadeTournament.Mode.FIXED_ROUNDS
-		t_target = 3
+	var t_mode: int = (series_controls["get_mode"] as Callable).call()
+	var t_target: int = (series_controls["get_target"] as Callable).call()
 	tournament.start(player_names.slice(0, 3), arena_picker.get_enabled_ids(), t_mode, t_target, true)
 	_start_next_demo_round(false)
 
