@@ -16,6 +16,7 @@ const ArcadeScorePopup = preload("res://addons/arcade_ui/arcade_score_popup.gd")
 const ArcadeArenaPicker = preload("res://addons/arcade_ui/arcade_arena_picker.gd")
 const ArcadeTournament = preload("res://addons/arcade_ui/arcade_tournament.gd")
 const ArcadeSeriesOverlay = preload("res://addons/arcade_ui/arcade_series_overlay.gd")
+const ArcadeLeaderboardView = preload("res://addons/arcade_ui/arcade_leaderboard_view.gd")
 
 func _init() -> void:
 	call_deferred("_run_tests")
@@ -330,5 +331,20 @@ func _test_tournament_and_series_overlay() -> bool:
 	mo.open("SIEG", "ALEX — RUNDE 2 / 2", "▶ REMATCH", t.standings())
 	assert(mo.custom_box.get_child_count() == 3)
 	mo.free()
+
+	# 6. ArcadeLeaderboardView + ArcadePlayerCard CtrlMode helper
+	var lbv := ArcadeLeaderboardView.new()
+	root.add_child(lbv)
+	var tmp_lb := ArcadeLeaderboard.new("test_lb_view")
+	tmp_lb.reset_all()
+	tmp_lb.record_match(["ALEX", "SAM"], ["ALEX"], false, {"ALEX": 100, "SAM": 50})
+	lbv.setup(null, {}, "wins", "", tmp_lb, true)
+	assert(lbv.list_box.get_child_count() >= 2)
+	lbv.free()
+
+	var pcard := ArcadePlayerCard.new(0, Color.WHITE, false)
+	pcard.set_ctrl_mode(ArcadePlayerCard.CtrlMode.KB_ARROWS)
+	assert(pcard.ctrl_btn.text == "HUMAN (PFEILE)")
+	pcard.free()
 	print("  -> OK.")
 	return true
