@@ -88,7 +88,7 @@ func _ready() -> void:
 
 	shell = ArcadeMenuShell.new("ARCADE UI SANDBOX")
 	shell.set_branding_enabled(true)
-	shell.enable_extra_page("BESTENLISTE / MUSIK")
+	shell.enable_extra_page("BESTENLISTE")
 	add_child(shell)
 	shell.start_requested.connect(_enter_demo_game)
 
@@ -161,20 +161,7 @@ func _ready() -> void:
 	series_controls = ArcadeTournament.build_match_controls(shell.match_box, ArcadeTournament.Mode.FIRST_TO, 3, 2, 10)
 	shell.wire_subpage_focus(ArcadeMenuShell.Page.MATCH, [profile_btn, test_over_btn, theme_btn, series_controls["mode_btn"], series_controls["target_btn"]])
 
-	# EXTRA (Leaderboard & Music Preview)
-	var extra_mode_row := HBoxContainer.new()
-	extra_mode_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	extra_mode_row.add_theme_constant_override("separation", 12)
-	shell.extra_box.add_child(extra_mode_row)
-	var mode_lb_btn := Button.new()
-	mode_lb_btn.text = "BESTENLISTE"
-	mode_lb_btn.custom_minimum_size = Vector2(200, 38)
-	extra_mode_row.add_child(mode_lb_btn)
-	var mode_music_btn := Button.new()
-	mode_music_btn.text = "MUSIK-VORSCHAU"
-	mode_music_btn.custom_minimum_size = Vector2(220, 38)
-	extra_mode_row.add_child(mode_music_btn)
-
+	# EXTRA (Leaderboard)
 	lb_panel = VBoxContainer.new()
 	lb_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	lb_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -208,27 +195,31 @@ func _ready() -> void:
 	lb_container.add_theme_constant_override("separation", 6)
 	lb_scroll.add_child(lb_container)
 
+	ArcadeNav.wire_row_focus([lb_btn, lb_reset], true)
+	shell.wire_subpage_focus(ArcadeMenuShell.Page.EXTRA, [lb_btn])
+
+	# SETTINGS: Music Preview
+	var music_toggle_btn := Button.new()
+	music_toggle_btn.text = "🎵 MUSIK-VORSCHAU: AUS"
+	music_toggle_btn.custom_minimum_size = Vector2(360, 40)
+	music_toggle_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	shell.settings_box.add_child(music_toggle_btn)
+
 	music_panel = VBoxContainer.new()
 	music_panel.visible = false
 	music_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	music_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	music_panel.add_theme_constant_override("separation", 8)
-	shell.extra_box.add_child(music_panel)
+	shell.settings_box.add_child(music_panel)
 
 	_setup_music_preview()
 
-	mode_lb_btn.pressed.connect(func():
-		lb_panel.visible = true
-		music_panel.visible = false
+	music_toggle_btn.pressed.connect(func():
+		music_panel.visible = not music_panel.visible
+		music_toggle_btn.text = "🎵 MUSIK-VORSCHAU: AN" if music_panel.visible else "🎵 MUSIK-VORSCHAU: AUS"
+		if not music_panel.visible:
+			_stop_music_preview()
 	)
-	mode_music_btn.pressed.connect(func():
-		lb_panel.visible = false
-		music_panel.visible = true
-	)
-
-	ArcadeNav.wire_row_focus([mode_lb_btn, mode_music_btn], true)
-	ArcadeNav.wire_row_focus([lb_btn, lb_reset], true)
-	shell.wire_subpage_focus(ArcadeMenuShell.Page.EXTRA, [mode_lb_btn])
 
 	# OVERLAYS
 	pause_overlay = ArcadePauseOverlay.new()
@@ -282,7 +273,7 @@ func _apply_profile() -> void:
 		profile_btn.text = "PROFIL: SINGLEPLAYER (WECHSELN)"
 	else:
 		shell.set_singleplayer_mode(false)
-		shell.enable_extra_page("BESTENLISTE / MUSIK")
+		shell.enable_extra_page("BESTENLISTE")
 		profile_btn.text = "PROFIL: COUCH MULTIPLAYER (WECHSELN)"
 
 func _update_arena() -> void:
