@@ -9,9 +9,13 @@ const ArcadePlayerCard = preload("res://addons/arcade_ui/arcade_player_card.gd")
 const ArcadeNameModal = preload("res://addons/arcade_ui/arcade_name_modal.gd")
 const ArcadePauseOverlay = preload("res://addons/arcade_ui/arcade_pause_overlay.gd")
 const ArcadeMatchOverOverlay = preload("res://addons/arcade_ui/arcade_match_over_overlay.gd")
-const ArcadeLeaderboard = preload("res://addons/arcade_ui/arcade_leaderboard.gd")
+const ArcadeRankings = preload("res://addons/arcade_ui/arcade_rankings.gd")
+const ArcadeLeaderboardView = preload("res://addons/arcade_ui/arcade_leaderboard_view.gd")
+const ArcadeDefaults = preload("res://addons/arcade_ui/arcade_defaults.gd")
 const ArcadeTouchOverlay = preload("res://addons/arcade_ui/arcade_touch_overlay.gd")
 const ArcadeTheme = preload("res://addons/arcade_ui/arcade_theme.gd")
+const ArcadeThemes = preload("res://addons/arcade_ui/arcade_themes.gd")
+const ArcadeSplashOverlay = preload("res://addons/arcade_ui/arcade_splash_overlay.gd")
 const ArcadeHudBar = preload("res://addons/arcade_ui/arcade_hud_bar.gd")
 const ArcadeCountdownOverlay = preload("res://addons/arcade_ui/arcade_countdown_overlay.gd")
 const ArcadeAnnouncement = preload("res://addons/arcade_ui/arcade_announcement.gd")
@@ -23,8 +27,9 @@ const ArcadeSeriesOverlay = preload("res://addons/arcade_ui/arcade_series_overla
 var singleplayer_profile: bool = false
 var selected_arena: int = 0
 var selected_preset: int = 0
+var selected_arena_theme: int = 0
 var player_names: Array[String] = ["ALEX", "SAM", "BOT 3", "BOT 4"]
-var player_ctrls: Array[String] = ["HUMAN (WASD)", "GAMEPAD 1", "AI BOT", "OFF"]
+var player_ctrl_modes: Array[int] = []
 var demo_scores: Array[int] = [0, 0, 0, 0]
 var demo_elapsed: float = 0.0
 
@@ -33,13 +38,12 @@ var cards: Array[ArcadePlayerCard] = []
 var arena_picker: ArcadeArenaPicker
 var profile_btn: Button
 var theme_btn: Button
+var arena_theme_btn: Button
 var test_over_btn: Button
 var series_controls: Dictionary = {}
 var tournament: ArcadeTournament
 var series_overlay: ArcadeSeriesOverlay
-var lb_btn: Button
-var lb_container: VBoxContainer
-var lb_panel: VBoxContainer
+var lb_view: ArcadeLeaderboardView
 var music_panel: VBoxContainer
 var music_list_container: VBoxContainer
 var music_status_lbl: Label
@@ -53,14 +57,28 @@ var touch_overlay: ArcadeTouchOverlay
 var hud_bar: ArcadeHudBar
 var countdown_overlay: ArcadeCountdownOverlay
 var announcement: ArcadeAnnouncement
-var lb: ArcadeLeaderboard
+var rankings: ArcadeRankings
 var in_game_banner: Label
 
 func _ready() -> void:
-	lb = ArcadeLeaderboard.new("arcade_ui_demo")
-	if (lb.data.get("profiles", {}) as Dictionary).is_empty():
-		lb.record_match(["ALEX", "SAM", "KAI", "NOVA"], ["ALEX"], false, {"ALEX": 240, "SAM": 190, "KAI": 150, "NOVA": 110})
-		lb.record_match(["ALEX", "SAM", "KAI", "NOVA"], ["SAM"], false, {"ALEX": 180, "SAM": 260, "KAI": 140, "NOVA": 90})
+	add_child(ArcadeSplashOverlay.new())
+	rankings = ArcadeRankings.new("arcade_ui_demo")
+	if rankings.get_entries("wins", false).is_empty():
+		rankings.record_result("ALEX", {"wins": 2, "score": 420})
+		rankings.record_result("SAM", {"wins": 1, "score": 350})
+		rankings.record_result("KAI", {"wins": 0, "score": 190})
+		rankings.record_result("NOVA", {"wins": 0, "score": 110})
+	var detected := ArcadeDefaults.detect_slot_modes(4)
+	player_ctrl_modes.clear()
+	for i in range(4):
+		var d: Dictionary = detected[i] if i < detected.size() else {"kind": "bot", "device": -1}
+		var kind := str(d.get("kind", "bot"))
+		if kind == "gamepad":
+			player_ctrl_modes.append(ArcadePlayerCard.CtrlMode.GAMEPAD_1 + clampi(int(d.get("device", 0)), 0, 3))
+		elif kind == "keyboard":
+			player_ctrl_modes.append(ArcadePlayerCard.CtrlMode.KB_WASD if i == 0 else ArcadePlayerCard.CtrlMode.KB_ARROWS)
+		else:
+			player_ctrl_modes.append(ArcadePlayerCard.CtrlMode.AI_BOT)
 
 	var bg := ColorRect.new()
 	bg.color = Color(0.06, 0.09, 0.16)
@@ -107,13 +125,18 @@ func _ready() -> void:
 	for i in range(4):
 		var c := ArcadePlayerCard.new(i, cols[i], false)
 		c.set_player_name(player_names[i])
-		c.ctrl_btn.text = player_ctrls[i]
+		c.set_ctrl_mode(player_ctrl_modes[i])
 		var idx := i
 		c.control_cycled.connect(func(_s):
-			var opts := ["HUMAN (WASD)", "GAMEPAD 1", "AI BOT", "OFF"]
-			var cur := opts.find(player_ctrls[idx])
-			player_ctrls[idx] = opts[(cur + 1) % opts.size()]
-			cards[idx].ctrl_btn.text = player_ctrls[idx]
+			var opts: Array[int] = [
+				ArcadePlayerCard.CtrlMode.KB_WASD,
+				ArcadePlayerCard.CtrlMode.GAMEPAD_1,
+				ArcadePlayerCard.CtrlMode.AI_BOT,
+				ArcadePlayerCard.CtrlMode.OFF
+			]
+			var cur := opts.find(player_ctrl_modes[idx])
+			player_ctrl_modes[idx] = opts[(cur + 1) % opts.size()]
+			cards[idx].set_ctrl_mode(player_ctrl_modes[idx])
 			_update_summary()
 		)
 		c.name_clicked.connect(func(_s): name_modal.open(idx, player_names[idx]))
@@ -158,45 +181,27 @@ func _ready() -> void:
 		theme_btn.text = "THEME: %s" % ArcadeTheme.preset_name(preset)
 	)
 	shell.match_box.add_child(theme_btn)
-	series_controls = ArcadeTournament.build_match_controls(shell.match_box, ArcadeTournament.Mode.FIRST_TO, 3, 2, 10)
-	shell.wire_subpage_focus(ArcadeMenuShell.Page.MATCH, [profile_btn, test_over_btn, theme_btn, series_controls["mode_btn"], series_controls["target_btn"]])
-
-	# EXTRA (Leaderboard)
-	lb_panel = VBoxContainer.new()
-	lb_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	lb_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	lb_panel.add_theme_constant_override("separation", 8)
-	shell.extra_box.add_child(lb_panel)
-
-	var lb_row := HBoxContainer.new()
-	lb_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	lb_row.add_theme_constant_override("separation", 12)
-	lb_panel.add_child(lb_row)
-	lb_btn = Button.new()
-	lb_btn.text = "REFRESH"
-	lb_btn.custom_minimum_size = Vector2(180, 40)
-	lb_btn.pressed.connect(_refresh_lb)
-	lb_row.add_child(lb_btn)
-	var lb_reset := Button.new()
-	lb_reset.text = "RESET"
-	lb_reset.custom_minimum_size = Vector2(150, 40)
-	lb_reset.pressed.connect(func():
-		lb.reset_all()
-		_refresh_lb()
+	arena_theme_btn = Button.new()
+	var at_ids := ArcadeThemes.all_ids()
+	arena_theme_btn.text = "ARENA-THEME: %s" % ArcadeThemes.display_name(at_ids[selected_arena_theme])
+	arena_theme_btn.custom_minimum_size = Vector2(360, 44)
+	arena_theme_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	arena_theme_btn.pressed.connect(func():
+		var ids := ArcadeThemes.all_ids()
+		selected_arena_theme = (selected_arena_theme + 1) % ids.size()
+		var tid := ids[selected_arena_theme]
+		arena_theme_btn.text = "ARENA-THEME: %s" % ArcadeThemes.display_name(tid)
+		hud_bar.set_arcade_accent(ArcadeThemes.accent_color(tid))
 	)
-	lb_row.add_child(lb_reset)
-	var lb_scroll := ScrollContainer.new()
-	lb_scroll.custom_minimum_size = Vector2(700, 220)
-	lb_scroll.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	lb_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	lb_panel.add_child(lb_scroll)
-	lb_container = VBoxContainer.new()
-	lb_container.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	lb_container.add_theme_constant_override("separation", 6)
-	lb_scroll.add_child(lb_container)
+	shell.match_box.add_child(arena_theme_btn)
+	series_controls = ArcadeTournament.build_match_controls(shell.match_box, ArcadeTournament.Mode.FIRST_TO, 3, 2, 10)
+	shell.wire_subpage_focus(ArcadeMenuShell.Page.MATCH, [profile_btn, test_over_btn, theme_btn, arena_theme_btn, series_controls["mode_btn"], series_controls["target_btn"]])
 
-	ArcadeNav.wire_row_focus([lb_btn, lb_reset], true)
-	shell.wire_subpage_focus(ArcadeMenuShell.Page.EXTRA, [lb_btn])
+	# EXTRA (Leaderboard via ArcadeLeaderboardView + ArcadeRankings)
+	lb_view = ArcadeLeaderboardView.new()
+	shell.extra_box.add_child(lb_view)
+	lb_view.setup(rankings, {"wins": "SIEGE", "score": "PUNKTE"}, "wins", "score")
+	shell.wire_subpage_focus(ArcadeMenuShell.Page.EXTRA, [lb_view.toggle_btn])
 
 	# SETTINGS: Music Preview
 	var music_toggle_btn := Button.new()
@@ -285,8 +290,8 @@ func _update_summary() -> void:
 	shell.set_summary("Profil: %s | Pilot: %s | Arenen: %d" % [p, player_names[0], pool_n])
 
 func _refresh_lb() -> void:
-	if lb_container and lb:
-		lb.populate_view(lb_container, "Score", 8)
+	if lb_view:
+		lb_view.refresh()
 
 func _enter_lobby() -> void:
 	shell.visible = true
@@ -343,7 +348,8 @@ func _trigger_demo_match_over() -> void:
 			shell.audio.play_sfx("confirm")
 		series_overlay.open(int(res["round"]), res["standings"], tournament.progress_label())
 		return
-	tournament.apply_to_leaderboard(lb)
+	if rankings:
+		rankings.record_result(tournament.champion(), {"wins": 1, "score": maxi(100, demo_scores[0])})
 	_refresh_lb()
 	if shell.audio:
 		shell.audio.stop_lobby_music()
