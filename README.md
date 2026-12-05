@@ -92,3 +92,12 @@ cd test_project
 godot --headless --import --quit
 godot --headless -s test_arcade_ui.gd
 ```
+
+## Monorepo-Sync (`work`)
+
+Im übergeordneten Ordner existiert das zentrale Sync-Skript `../sync_addons.py`:
+
+```bash
+python3 artifacts/packages/godot/sync_addons.py --check
+python3 artifacts/packages/godot/sync_addons.py
+```
