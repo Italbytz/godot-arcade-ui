@@ -33,3 +33,4 @@ Alle 15 Tracks sind **4-Takt-Loops (2x gedoppelt = 8 Takte)**:
 | `arcade_dojo_taiko.mid` | Dojo Taiko & Koto | 136 BPM | `7.06 s` | Koto (`107`), Finger Bass (`33`), Shakuhachi (`77`), Taiko/8tel-Drums | Sumo / Dojo / Martial |
 | `arcade_arena_brass.mid` | Heavy Arena Brass | 124 BPM | `7.74 s` | Brass Section (`61`), Finger Bass (`33`), Choir Pad (`52`), 8tel-Drums | Sumo / Boss / Intro |
 | `arcade_cyber_bumper.mid` | Neon Cyber-Bumper | 145 BPM | `6.62 s` | Saw Lead (`81`), Synth Bass (`38`), Synth Brass (`62`), 16tel-Drums | Sumo / Neon / Arcade |
+| `arcade_dancehall_soundsystem.mid` | Dancehall Soundsystem | 104 BPM | `9.23 s` | Synth Brass (`62`), Sub/Synth Bass (`38`), Drawbar Organ (`16`), Dem-Bow Drums | Soundsystem Yard / Urban / Dub |
