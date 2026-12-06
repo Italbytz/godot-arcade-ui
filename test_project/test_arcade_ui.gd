@@ -83,6 +83,12 @@ func _test_menu_shell_profiles() -> bool:
 	assert(shell._branding_logo.texture == logo)
 	shell.set_branding_texture(null)
 	assert(shell._branding_logo.texture == null)
+	assert(not shell._help_btn.visible)
+	shell.enable_help_page("HILFE")
+	assert(shell._help_btn.visible and shell._help_btn.text == "HILFE")
+	shell.show_page(ArcadeMenuShell.Page.HELP)
+	assert(shell.current_page == ArcadeMenuShell.Page.HELP)
+	shell.show_page(ArcadeMenuShell.Page.MAIN)
 
 	var sub_btn := Button.new()
 	shell.arena_box.add_child(sub_btn)
