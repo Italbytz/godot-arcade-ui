@@ -214,6 +214,13 @@ func _test_hud_components() -> bool:
 	assert(hud._slots.size() == 4)
 	assert(hud._slots[0]["score"].text == "125")
 	assert(hud._center_lbl.text == "01:05")
+	hud.set_compact(true)
+	hud.set_center_subtitle("YARD CLASSIC")
+	assert(hud._compact)
+	assert(hud.offset_bottom - hud.offset_top == 40)
+	assert(not hud._slots[0]["bar"].visible)
+	assert(hud._center_sub_lbl.visible)
+	assert(hud._center_sub_lbl.text == "YARD CLASSIC")
 
 	var cd := ArcadeCountdownOverlay.new()
 	root.add_child(cd)
