@@ -49,5 +49,7 @@ Alle `.mid`-Dateien liegen in [`music/midi/`](midi/) (inkl. `.gdignore`, damit s
 | `mozart_kv525_nachtmusik_party.mid` | W. A. Mozart – *Eine kleine Nachtmusik, 1. Satz* (KV 525) | **Public Domain** | 140 BPM · 4/4 | 16 Takte (`27.43 s`) | `17 1 1 1` – `33 1 1 1` | Violin I, Violin II, Viola, Cello/Bass, Drums (Light) |
 | `satie_gymnopedie_1_menu.mid` | E. Satie – *Gymnopédie Nr. 1* | **Public Domain** | 72 BPM · 3/4 | 16 Takte (`40.00 s`) | `17 1 1 1` – `33 1 1 1` | Piano (Melody), Warm Pad (Chords) |
 | `tchaikovsky_danse_napolitaine_party.mid` | P. Tschaikowsky – *Danse Napolitaine* (Schwanensee) | **Public Domain** | 116 BPM · 2/4 | 24 Takte (`24.83 s`) | `25 1 1 1` – `49 1 1 1` | Trumpet (Lead), Strings (Pizz), Bass, Drums |
+| `saint_saens_op40_danse_macabre_blackout.mid` | C. Saint-Saëns – *Danse Macabre* (Op. 40) | **Public Domain** | 138 BPM · 3/4 | 16 Takte (`20.87 s`) | `17 1 1 1` – `33 1 1 1` | Lead, Bass |
+| `mussorgsky_bald_mountain_blackout.mid` | M. Mussorgsky – *Eine Nacht auf dem kahlen Berge* | **Public Domain** | 136 BPM · 4/4 | 16 Takte (`28.24 s`) | `17 1 1 1` – `33 1 1 1` | Lead, Bass |
 
 > **Lizenz-Hinweis:** 11 der 13 Stücke stehen unter **Public Domain** (ohne Einschränkungen nutzbar). Bei `bach_bwv772_invention01_menu.mid` (**CC BY-SA 3.0**) und `bizet_carmen_torero_stadium.mid` (**CC BY-SA 2.5**) gelten Namensnennung und ShareAlike, falls sie unverändert oder abgeleitet veröffentlicht werden.
