@@ -317,6 +317,10 @@ func _test_tournament_and_series_overlay() -> bool:
 	ov.open(1, t.standings(), "NEXT ARENA: A2")
 	assert(ov.visible)
 	assert(ov.standings_box.get_child_count() == 3)
+	var detail_box := VBoxContainer.new()
+	ArcadeSeriesOverlay.populate_standings(detail_box, [{"name": "ALEX", "score": 2, "detail": "5 Kills"}], Color.GOLD)
+	assert((detail_box.get_child(0) as Label).text.contains("5 Kills"))
+	detail_box.free()
 	ov.free()
 
 	# 4. Editable 2-row series controls
