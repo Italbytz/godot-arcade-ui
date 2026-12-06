@@ -170,6 +170,31 @@ func _test_rankings() -> bool:
 	var row := view.get_child(1)
 	assert((row.get_child(1) as Label).text == "Alice")
 	assert((row.get_child(2) as Label).text == "12")
+	# Relative Highscores (min_wins + kill_rate) and damped_win_rate
+	var rel_id := "test_rel_%d_%d" % [Time.get_unix_time_from_system(), Time.get_ticks_usec()]
+	var rel := ArcadeRankings.new(rel_id)
+	assert(rel.record_result("OneWin", {"wins": 1, "kills": 2, "rounds": 2, "opponents": 3}) == OK) # 1/1 = 100% (damped 2/3 = 0.667), kill_rate = 2/6 = 0.333
+	for _i in range(4):
+		assert(rel.record_result("Pro", {"wins": 1, "kills": 5, "rounds": 2, "opponents": 3}) == OK) # 5/5 -> damped 6/7 = 0.857, kill_rate = 5/6 = 0.833
+	assert(rel.record_result("Pro", {"wins": 0, "kills": 6, "rounds": 2, "opponents": 3}) == OK) # 5/6 = 83% (damped 6/8 = 0.75 > 0.667)
+	var rel_high := rel.get_entries("kill_rate", false, -1, "", {"min_wins": 1})
+	assert(rel_high.size() == 5) # Loser entry excluded
+	assert(rel_high[0]["name"] == "Pro")
+	var rel_eternal := rel.get_entries("damped_win_rate", true, -1, "wins")
+	assert(rel_eternal[0]["name"] == "Pro")
+	var lb_view := ArcadeLeaderboardView.new()
+	root.add_child(lb_view)
+	lb_view.setup(rel, {}, "kill_rate", "", null, true, {
+		"highscores": {"metric": "kill_rate", "columns": {"kill_rate": "K/R·G"}, "options": {"min_wins": 1}},
+		"eternal": {"metric": "damped_win_rate", "tie_breaker": "wins", "columns": {"win_rate": "SIEG-%", "wins": "SIEGE"}}
+	})
+	assert(lb_view.list_box.get_child_count() == 6)
+	lb_view.toggle_btn.pressed.emit()
+	assert(lb_view.list_box.get_child_count() == 3)
+	assert((lb_view.list_box.get_child(1).get_child(1) as Label).text == "Pro")
+	assert((lb_view.list_box.get_child(1).get_child(2) as Label).text == "80 %")
+	lb_view.free()
+	assert(DirAccess.remove_absolute(ProjectSettings.globalize_path(rel.save_path)) == OK)
 	view.free()
 	assert(DirAccess.remove_absolute(ProjectSettings.globalize_path(reloaded.save_path)) == OK)
 	print("  -> OK.")
