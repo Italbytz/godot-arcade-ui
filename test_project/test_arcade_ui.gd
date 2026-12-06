@@ -67,6 +67,13 @@ func _test_menu_shell_profiles() -> bool:
 	var shell := ArcadeMenuShell.new("TEST", "SUB")
 	root.add_child(shell)
 	assert(shell._players_btn.visible)
+	assert(shell._quit_btn != null)
+	assert(shell._quit_btn.visible == (not OS.has_feature("web")))
+	shell.auto_quit = false
+	var quit_emitted := [false]
+	shell.quit_requested.connect(func() -> void: quit_emitted[0] = true)
+	shell._quit_btn.pressed.emit()
+	assert(quit_emitted[0], "Quit button must emit quit_requested")
 	assert(not str(shell._start_btn.focus_neighbor_top).is_empty(), "Start button must have synchronous top neighbor")
 	assert(not str(shell._start_btn.focus_neighbor_bottom).is_empty(), "Start button must have synchronous bottom neighbor")
 	ArcadeTheme.apply_to(shell, ArcadeTheme.Preset.CYBER_CYAN)
