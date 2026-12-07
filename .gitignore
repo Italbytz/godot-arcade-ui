@@ -2,3 +2,5 @@
 *.translation
 .import/
 export_presets.cfg
+music/logic/
+*.logicx/
