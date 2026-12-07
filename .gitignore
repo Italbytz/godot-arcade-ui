@@ -4,3 +4,5 @@
 export_presets.cfg
 music/logic/
 *.logicx/
+music/sf2/
+*.sf2
