@@ -24,7 +24,7 @@ Für ein reproduzierbares Ergebnis **ohne DAW (ohne Logic Pro)** nutzt [`render_
    cd artifacts/packages/godot/godot-arcade-ui
    uv run --with mido --with numpy python3 music/render_offline.py
    # Einzelne Datei:
-   uv run --with mido --with numpy python3 music/render_offline.py bach_bwv565_toccata_boss.mid
+   uv run --with mido --with numpy python3 music/render_offline.py bach_bwv565_toccata.mid
    ```
 
 Das Skript rendert automatisch über `fluidsynth -ni -R 1 -C 1 -g 1.0`, schneidet exakt die **zweite Hälfte** als nahtlosen Loop aus, normalisiert auf `-1.1 dBFS` und encodiert per `ffmpeg` als `192 kbps` Ogg Vorbis.
@@ -70,21 +70,21 @@ Alle 16 Tracks sind **4-Takt-Loops (`4/4`, `2×` gedoppelt = 8 Takte, Cycle `5 1
 
 | Datei | Werk & Komponist | Lizenz | Tempo / Takt | Loop (Takte / Dauer) | Cycle (2. Hälfte) | Spuren |
 |---|---|---|---|---|---|---|
-| `bach_bwv847_prelude_arcade.mid` | J. S. Bach – *Präludium II c-Moll* (BWV 847) | **Public Domain** | 136 BPM · 4/4 | 24 Takte (`42.35 s`) | `25 1 1 1` – `49 1 1 1` | Lead, Arp, Bass, Drums |
-| `bach_bwv565_toccata_boss.mid` | J. S. Bach – *Toccata & Fuge d-Moll* (BWV 565) | **Public Domain** | 128 BPM · 4/4 | 16 Takte (`30.00 s`) | `17 1 1 1` – `33 1 1 1` | Lead, Counter, Bass, Drums |
-| `bach_bwv772_invention01_menu.mid` | J. S. Bach – *Invention Nr. 1 C-Dur* (BWV 772) | **CC BY-SA 3.0** | 104 BPM · 4/4 | 16 Takte (`36.92 s`) | `17 1 1 1` – `33 1 1 1` | Lead, Counter, Bass |
-| `bach_bwv784_invention13_arcade.mid` | J. S. Bach – *Invention Nr. 13 a-Moll* (BWV 784) | **Public Domain** | 132 BPM · 4/4 | 16 Takte (`29.09 s`) | `17 1 1 1` – `33 1 1 1` | Lead, Counter, Bass, Drums |
-| `bach_bwv1068_air_chill.mid` | J. S. Bach – *Air* (BWV 1068) | **Public Domain** | 76 BPM · 4/4 | 16 Takte (`50.53 s`) | `17 1 1 1` – `33 1 1 1` | Lead, Continuo |
-| `bach_bwvanh114_menuet_lobby.mid` | J. S. Bach – *Menuett G-Dur* (BWV Anh. 114) | **Public Domain** | 124 BPM · 3/4 | 16 Takte (`23.23 s`) | `17 1 1 1` – `33 1 1 1` | Lead, Harmony |
-| `beethoven_op67_sym5_stadium.mid` | L. van Beethoven – *5. Sinfonie, 1. Satz* (Op. 67) | **Public Domain** | 132 BPM · 2/4 | 24 Takte (`21.82 s`) | `25 1 1 1` – `49 1 1 1` | Brass, Strings, Bass, Drums |
-| `beethoven_ode_to_joy_victory.mid` | L. van Beethoven – *Ode an die Freude* (Op. 125) | **Public Domain** | 120 BPM · 4/4 | 16 Takte (`32.00 s`) | `17 1 1 1` – `33 1 1 1` | Brass, Strings, Bass, Drums |
-| `bizet_carmen_torero_stadium.mid` | G. Bizet – *Carmen: Les Toréadors* | **CC BY-SA 2.5** | 124 BPM · 2/4 | 32 Takte (`30.97 s`) | `33 1 1 1` – `65 1 1 1` | Brass, Strings, Bass, Drums |
-| `grieg_op46_mountain_king_hurry.mid` | E. Grieg – *In der Halle des Bergkönigs* (Op. 46) | **Public Domain** | 144 BPM · 4/4 | 24 Takte (`40.00 s`) | `25 1 1 1` – `49 1 1 1` | Lead, Pizzicato, Bass, Drums |
-| `mozart_kv525_nachtmusik_party.mid` | W. A. Mozart – *Eine kleine Nachtmusik, 1. Satz* (KV 525) | **Public Domain** | 140 BPM · 4/4 | 16 Takte (`27.43 s`) | `17 1 1 1` – `33 1 1 1` | Strings, Drums |
-| `mussorgsky_bald_mountain_blackout.mid` | M. Mussorgsky – *Eine Nacht auf dem kahlen Berge* | **Public Domain** | 136 BPM · 4/4 | 16 Takte (`28.24 s`) | `17 1 1 1` – `33 1 1 1` | Lead, Bass |
-| `mussorgsky_bald_mountain_blackout_drums.mid` | M. Mussorgsky – *Eine Nacht auf dem kahlen Berge* (mit Drums) | **Public Domain** | 136 BPM · 4/4 | 16 Takte (`28.24 s`) | `17 1 1 1` – `33 1 1 1` | Lead (Brass), Bass (Synth), Drums |
-| `saint_saens_op40_danse_macabre_blackout.mid` | C. Saint-Saëns – *Danse Macabre* (Op. 40) | **Public Domain** | 138 BPM · 3/4 | 16 Takte (`20.87 s`) | `17 1 1 1` – `33 1 1 1` | Lead, Bass |
-| `satie_gymnopedie_1_menu.mid` | E. Satie – *Gymnopédie Nr. 1* | **Public Domain** | 72 BPM · 3/4 | 16 Takte (`40.00 s`) | `17 1 1 1` – `33 1 1 1` | Piano, Warm Pad |
-| `tchaikovsky_danse_napolitaine_party.mid` | P. Tschaikowsky – *Danse Napolitaine* | **Public Domain** | 116 BPM · 2/4 | 24 Takte (`24.83 s`) | `25 1 1 1` – `49 1 1 1` | Trumpet, Strings, Bass, Drums |
+| `bach_bwv847_prelude.mid` | J. S. Bach – *Präludium II c-Moll* (BWV 847) | **Public Domain** | 136 BPM · 4/4 | 24 Takte (`42.35 s`) | `25 1 1 1` – `49 1 1 1` | Lead, Arp, Bass, Drums |
+| `bach_bwv565_toccata.mid` | J. S. Bach – *Toccata & Fuge d-Moll* (BWV 565) | **Public Domain** | 128 BPM · 4/4 | 16 Takte (`30.00 s`) | `17 1 1 1` – `33 1 1 1` | Lead, Counter, Bass, Drums |
+| `bach_bwv772_invention01.mid` | J. S. Bach – *Invention Nr. 1 C-Dur* (BWV 772) | **CC BY-SA 3.0** | 104 BPM · 4/4 | 16 Takte (`36.92 s`) | `17 1 1 1` – `33 1 1 1` | Lead, Counter, Bass |
+| `bach_bwv784_invention13.mid` | J. S. Bach – *Invention Nr. 13 a-Moll* (BWV 784) | **Public Domain** | 132 BPM · 4/4 | 16 Takte (`29.09 s`) | `17 1 1 1` – `33 1 1 1` | Lead, Counter, Bass, Drums |
+| `bach_bwv1068_air.mid` | J. S. Bach – *Air* (BWV 1068) | **Public Domain** | 76 BPM · 4/4 | 16 Takte (`50.53 s`) | `17 1 1 1` – `33 1 1 1` | Lead, Continuo |
+| `bach_bwvanh114_menuet.mid` | J. S. Bach – *Menuett G-Dur* (BWV Anh. 114) | **Public Domain** | 124 BPM · 3/4 | 16 Takte (`23.23 s`) | `17 1 1 1` – `33 1 1 1` | Lead, Harmony |
+| `beethoven_op67_sym5.mid` | L. van Beethoven – *5. Sinfonie, 1. Satz* (Op. 67) | **Public Domain** | 132 BPM · 2/4 | 24 Takte (`21.82 s`) | `25 1 1 1` – `49 1 1 1` | Brass, Strings, Bass, Drums |
+| `beethoven_ode_to_joy.mid` | L. van Beethoven – *Ode an die Freude* (Op. 125) | **Public Domain** | 120 BPM · 4/4 | 16 Takte (`32.00 s`) | `17 1 1 1` – `33 1 1 1` | Brass, Strings, Bass, Drums |
+| `bizet_carmen_torero.mid` | G. Bizet – *Carmen: Les Toréadors* | **CC BY-SA 2.5** | 124 BPM · 2/4 | 32 Takte (`30.97 s`) | `33 1 1 1` – `65 1 1 1` | Brass, Strings, Bass, Drums |
+| `grieg_op46_mountain_king.mid` | E. Grieg – *In der Halle des Bergkönigs* (Op. 46) | **Public Domain** | 144 BPM · 4/4 | 24 Takte (`40.00 s`) | `25 1 1 1` – `49 1 1 1` | Lead, Pizzicato, Bass, Drums |
+| `mozart_kv525_nachtmusik.mid` | W. A. Mozart – *Eine kleine Nachtmusik, 1. Satz* (KV 525) | **Public Domain** | 140 BPM · 4/4 | 16 Takte (`27.43 s`) | `17 1 1 1` – `33 1 1 1` | Strings, Drums |
+| `mussorgsky_bald_mountain.mid` | M. Mussorgsky – *Eine Nacht auf dem kahlen Berge* | **Public Domain** | 136 BPM · 4/4 | 16 Takte (`28.24 s`) | `17 1 1 1` – `33 1 1 1` | Lead, Bass |
+| `mussorgsky_bald_mountain_drums.mid` | M. Mussorgsky – *Eine Nacht auf dem kahlen Berge* (mit Drums) | **Public Domain** | 136 BPM · 4/4 | 16 Takte (`28.24 s`) | `17 1 1 1` – `33 1 1 1` | Lead (Brass), Bass (Synth), Drums |
+| `saint_saens_op40_danse_macabre.mid` | C. Saint-Saëns – *Danse Macabre* (Op. 40) | **Public Domain** | 138 BPM · 3/4 | 16 Takte (`20.87 s`) | `17 1 1 1` – `33 1 1 1` | Lead, Bass |
+| `satie_gymnopedie_1.mid` | E. Satie – *Gymnopédie Nr. 1* | **Public Domain** | 72 BPM · 3/4 | 16 Takte (`40.00 s`) | `17 1 1 1` – `33 1 1 1` | Piano, Warm Pad |
+| `tchaikovsky_danse_napolitaine.mid` | P. Tschaikowsky – *Danse Napolitaine* | **Public Domain** | 116 BPM · 2/4 | 24 Takte (`24.83 s`) | `25 1 1 1` – `49 1 1 1` | Trumpet, Strings, Bass, Drums |
 
-> **Lizenz-Hinweis:** Alle `arcade_*.mid`-Dateien sowie 14 der 16 klassischen Arrangements stehen unter **Public Domain / CC0** und dürfen frei in eigenen Spielen eingesetzt werden. Bei `bach_bwv772_invention01_menu.mid` (**CC BY-SA 3.0**) und `bizet_carmen_torero_stadium.mid` (**CC BY-SA 2.5**) gelten Namensnennung und ShareAlike bei unveränderter oder abgeleiteter Veröffentlichung.
+> **Lizenz-Hinweis:** Alle `arcade_*.mid`-Dateien sowie 14 der 16 klassischen Arrangements stehen unter **Public Domain / CC0** und dürfen frei in eigenen Spielen eingesetzt werden. Bei `bach_bwv772_invention01.mid` (**CC BY-SA 3.0**) und `bizet_carmen_torero.mid` (**CC BY-SA 2.5**) gelten Namensnennung und ShareAlike bei unveränderter oder abgeleiteter Veröffentlichung.
