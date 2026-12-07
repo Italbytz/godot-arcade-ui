@@ -252,6 +252,9 @@ func _test_hud_components() -> bool:
 	assert(not hud._slots[0]["bar"].visible)
 	assert(hud._center_sub_lbl.visible)
 	assert(hud._center_sub_lbl.text == "YARD CLASSIC")
+	hud.set_status(0, "💣2/9 🔥3/12 ⚡1/5")
+	assert(hud._slots[0]["status"].visible)
+	assert(hud.offset_bottom - hud.offset_top == 46)
 
 	var cd := ArcadeCountdownOverlay.new()
 	root.add_child(cd)
