@@ -18,6 +18,7 @@ const ArcadeTournament = preload("res://addons/arcade_ui/arcade_tournament.gd")
 const ArcadeSeriesOverlay = preload("res://addons/arcade_ui/arcade_series_overlay.gd")
 const ArcadeLeaderboardView = preload("res://addons/arcade_ui/arcade_leaderboard_view.gd")
 const ArcadeThemes = preload("res://addons/arcade_ui/arcade_themes.gd")
+const ArcadeLogoIntro = preload("res://addons/arcade_ui/arcade_logo_intro.gd")
 
 func _init() -> void:
 	call_deferred("_run_tests")
@@ -37,6 +38,7 @@ func _run_tests() -> void:
 	ok = ok and _test_hud_components()
 	ok = ok and _test_arena_picker()
 	ok = ok and _test_tournament_and_series_overlay()
+	ok = ok and await _test_logo_intro()
 
 	if ok:
 		print("=== ALL GODOT-ARCADE-UI TESTS PASSED! ===\n")
@@ -403,5 +405,77 @@ func _test_tournament_and_series_overlay() -> bool:
 	assert(ArcadeThemes.all_ids().size() == 4)
 	assert(ArcadeThemes.display_name(ArcadeThemes.ID_SOUNDSYSTEM) != "")
 	assert(ArcadeThemes.accent_color(ArcadeThemes.ID_CYBER) == Color(0.0, 0.92, 1.0))
+	print("  -> OK.")
+	return true
+
+func _test_logo_intro() -> bool:
+	print("[+] ArcadeLogoIntro (particle splash)...")
+	# 1. Timeline is a pure function with the expected phases
+	var s0: Dictionary = ArcadeLogoIntro.state_at(0.0)
+	var s_mid: Dictionary = ArcadeLogoIntro.state_at(1.0)
+	var s_hit: Dictionary = ArcadeLogoIntro.state_at(2.2)
+	var s_out: Dictionary = ArcadeLogoIntro.state_at(3.2)
+	var s_end: Dictionary = ArcadeLogoIntro.state_at(3.5)
+	assert(float(s0["gather"]) == 0.0 and float(s0["logo_alpha"]) == 0.0 and float(s0["bg_alpha"]) == 1.0)
+	assert(float(s0["bg_tint"]) == 0.0 and float(s0["particle_alpha"]) == 0.0, "starts on pure black, seamless after a black boot splash")
+	assert(float(ArcadeLogoIntro.state_at(0.8)["particle_alpha"]) == 1.0, "sparks fully visible while gathering")
+	assert(float(s_hit["bg_tint"]) == 1.0, "backdrop reaches the splash colour by the impact")
+	assert(float(s_mid["gather"]) > 0.4 and float(s_mid["gather"]) < 0.8, "particles converge before the impact")
+	assert(float(s0["cutoff_hz"]) < 400.0 and float(s_hit["cutoff_hz"]) > 19000.0, "music low-pass opens towards the downbeat")
+	assert(float(s_hit["logo_alpha"]) == 1.0 and float(s_hit["particle_alpha"]) == 0.0, "crisp splash after the impact")
+	assert(float(s_out["scatter"]) > 0.0 and float(s_out["bg_alpha"]) < 1.0, "outro scatters and reveals the menu")
+	assert(bool(s_end["done"]) and not bool(s_out["done"]))
+	assert(ArcadeLogoIntro.state_at(1.234) == ArcadeLogoIntro.state_at(1.234), "deterministic")
+
+	# 2. Image sampling: only non-background pixels, colours preserved, deterministic
+	var bg := Color(0.0431373, 0.054902, 0.117647)
+	var img := Image.create(160, 90, false, Image.FORMAT_RGBA8)
+	img.fill(bg)
+	img.fill_rect(Rect2i(40, 20, 80, 50), Color(1.0, 0.5, 0.0))
+	var mm: MultiMesh = ArcadeLogoIntro.build_multimesh(img, bg, 800)
+	assert(mm.instance_count == 800, "requested particle count reached (%d)" % mm.instance_count)
+	var cov := float(mm.get_meta("coverage"))
+	assert(cov > 0.2 and cov < 0.4, "coverage matches the orange rectangle (%.2f)" % cov)
+	var targets: PackedVector2Array = mm.get_meta("targets")
+	var colors: PackedColorArray = mm.get_meta("colors")
+	assert(targets.size() == 800 and colors.size() == 800)
+	var orange := 0
+	for i in range(targets.size()):
+		var uv := targets[i]
+		assert(uv.x >= 0.2 and uv.x <= 0.8 and uv.y >= 0.17 and uv.y <= 0.83, "particle targets lie inside the logo (%s)" % str(uv))
+		var dc := colors[i]
+		if absf(dc.r - 1.0) + absf(dc.g - 0.5) + absf(dc.b) < 0.03:
+			orange += 1
+	assert(orange > 600, "particle colours sampled from the image (%d)" % orange)
+	var mm2: MultiMesh = ArcadeLogoIntro.build_multimesh(img, bg, 800)
+	assert((mm2.get_meta("targets") as PackedVector2Array)[123] == targets[123], "sampling is deterministic")
+
+	# 3. Node lifecycle: build, skip to outro, finish
+	var intro := ArcadeLogoIntro.new("res://addons/arcade_ui/assets/branding/hshl_logo.png")
+	intro.run_in_headless = true
+	intro.music_reveal = false
+	intro.auto_advance = false
+	intro.particle_count = 1500
+	var flags := {"revealing": false, "finished": false}
+	intro.revealing.connect(func() -> void: flags["revealing"] = true)
+	intro.finished.connect(func() -> void: flags["finished"] = true)
+	root.add_child(intro)
+	var sparks: MultiMeshInstance2D = intro.get_node("IntroRoot/Sparks")
+	assert(sparks.multimesh.instance_count > 0, "sparks built from the logo image")
+	intro.apply(0.9)
+	assert(sparks.visible and not flags["revealing"])
+	intro.skip()
+	assert(is_equal_approx(intro.intro_time, intro.t_outro) and flags["revealing"], "skip jumps to the outro")
+	intro.apply(intro.t_end + 0.01)
+	assert(flags["finished"], "finished emitted at the end")
+	await process_frame
+	assert(not is_instance_valid(intro), "intro frees itself")
+
+	# 4. Headless default: removes itself without blocking
+	var headless := ArcadeLogoIntro.new("res://addons/arcade_ui/assets/branding/hshl_logo.png")
+	root.add_child(headless)
+	await process_frame
+	await process_frame
+	assert(not is_instance_valid(headless), "headless intro removes itself")
 	print("  -> OK.")
 	return true
