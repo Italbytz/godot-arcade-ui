@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parent.parent
 AUDIO_DIR = ROOT / "addons" / "arcade_ui" / "assets" / "audio"
 AUDIO_DIR.mkdir(parents=True, exist_ok=True)
 
-_PKG_ROOT = ROOT.parent / "godot_asset_pipeline"
+_PKG_ROOT = ROOT.parent / "godot-asset-pipeline"
 if _PKG_ROOT.is_dir() and str(_PKG_ROOT) not in sys.path:
     sys.path.insert(0, str(_PKG_ROOT))
 
