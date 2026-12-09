@@ -6,3 +6,5 @@ music/logic/
 *.logicx/
 music/sf2/
 *.sf2
+music/mutopia/*
+!music/mutopia/README.md
