@@ -150,7 +150,7 @@ def main() -> None:
     PREVIEW_DIR.mkdir(parents=True, exist_ok=True)
     (PREVIEW_DIR / ".gdignore").touch()
 
-    midis = sorted(MIDI_DIR.glob("*.mid"))
+    midis = sorted(m for m in MIDI_DIR.glob("*.mid") if not m.stem.endswith("_logic"))
     if args:
         wanted = set(args)
         midis = [m for m in midis if m.name in wanted or m.stem in wanted]
