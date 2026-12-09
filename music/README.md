@@ -11,7 +11,7 @@ Alle Dateien sind **`2×` gedoppelt**, sodass Hall- und Ausklingfahnen aus der e
 
 ## 1. Empfohlene Offline-Pipeline (plattformübergreifend: macOS, Linux, Windows)
 
-Für ein reproduzierbares Ergebnis **ohne DAW (ohne Logic Pro)** nutzt [`render_offline.py`](render_offline.py) **`FluidSynth` + `GeneralUser-GS.sf2` + `FFmpeg`** (identisch zum `godot_asset_pipeline`-Ansatz):
+Für ein reproduzierbares Ergebnis **ohne DAW (ohne Logic Pro)** nutzt [`render_offline.py`](render_offline.py) **`godot_asset_pipeline.midi_master`** (4-Spur-Stem-Split + `FluidSynth` + NumPy-DSP mit Sidechain, Ping-Pong-Delay, Faltungshall & `tanh`-Mastering, sofern `godot-asset-pipeline` daneben liegt; sonst direkter `FluidSynth`-Fallback):
 
 1. **Voraussetzungen installieren:**
    - **macOS:** `brew install fluid-synth ffmpeg` und `uv` (`brew install uv`)

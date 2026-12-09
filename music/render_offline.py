@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
-"""Cross-platform offline MIDI -> OGG loop renderer using FluidSynth + GeneralUser-GS.sf2 + FFmpeg."""
+"""Cross-platform offline MIDI -> OGG loop renderer.
+
+Uses `godot_asset_pipeline.midi_master` (4-stem split + FluidSynth + NumPy DSP mastering)
+when `godot-asset-pipeline` is available alongside `godot-arcade-ui`, falling back to
+direct FluidSynth + FFmpeg/SoX otherwise.
+"""
 
 from __future__ import annotations
 
@@ -11,13 +16,23 @@ import tempfile
 import wave
 from pathlib import Path
 
-import mido
 import numpy as np
 
 MUSIC_DIR = Path(__file__).resolve().parent
 MIDI_DIR = MUSIC_DIR / "midi"
 PREVIEW_DIR = MUSIC_DIR / "previews"
 SAMPLE_RATE = 44100
+
+_PIPELINE_ROOT = MUSIC_DIR.parents[1] / "godot-asset-pipeline"
+if _PIPELINE_ROOT.is_dir() and str(_PIPELINE_ROOT) not in sys.path:
+    sys.path.insert(0, str(_PIPELINE_ROOT))
+
+try:
+    from godot_asset_pipeline import dsp_mastering as _dsp
+    from godot_asset_pipeline import midi_master as _midi_master
+except ImportError:
+    _dsp = None
+    _midi_master = None
 
 SF2_CANDIDATES = (
     MUSIC_DIR / "sf2" / "GeneralUser-GS.sf2",
@@ -46,16 +61,49 @@ def find_soundfont(explicit: str | None = None) -> Path:
     )
 
 
-def render_midi(midi_path: Path, out_ogg: Path, sf2: Path) -> None:
-    mid = mido.MidiFile(midi_path)
-    total_sec = max(mid.length, 1.0)
-    half_start = int((total_sec * 0.5) * SAMPLE_RATE)
-    loop_end = int(total_sec * SAMPLE_RATE)
+def _encode_ogg(wav_path: Path, out_ogg: Path) -> None:
+    if shutil.which("sox"):
+        subprocess.run(
+            ["sox", str(wav_path), "-C", "6", str(out_ogg)],
+            check=True,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        return
+    subprocess.run(
+        ["ffmpeg", "-y", "-i", str(wav_path), "-ac", "2", "-c:a", "vorbis", "-strict", "-2", "-b:a", "192k", str(out_ogg)],
+        check=True,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
 
+
+def render_midi(midi_path: Path, out_ogg: Path, sf2: Path) -> None:
     with tempfile.TemporaryDirectory() as td:
         td_path = Path(td)
-        raw_wav = td_path / "raw.wav"
         trim_wav = td_path / "trim.wav"
+
+        if _midi_master is not None and _dsp is not None:
+            # Source MIDIs in arcade-ui/music/midi/ are already 2x doubled:
+            # render stems once (loop_2x=False) and slice the 2nd half for seamless tails.
+            res = _midi_master.master_midi(str(midi_path), str(td_path), sf2_path=str(sf2), loop_2x=False)
+            with wave.open(res["wav"], "rb") as wf:
+                sr = wf.getframerate()
+                raw = wf.readframes(wf.getnframes())
+            stereo_2x = (np.frombuffer(raw, dtype=np.int16).astype(np.float64) / 32768.0).reshape(-1, 2).T
+            half = stereo_2x[:, stereo_2x.shape[1] // 2 :]
+            final = _dsp.master_limit(half, drive=1.18, peak=0.90)
+            _dsp.export_audio(final, sr, str(trim_wav), None)
+            _encode_ogg(trim_wav, out_ogg)
+            return
+
+        import mido
+
+        mid = mido.MidiFile(midi_path)
+        total_sec = max(mid.length, 1.0)
+        half_start = int((total_sec * 0.5) * SAMPLE_RATE)
+        loop_end = int(total_sec * SAMPLE_RATE)
+        raw_wav = td_path / "raw.wav"
 
         subprocess.run(
             [
@@ -87,12 +135,7 @@ def render_midi(midi_path: Path, out_ogg: Path, sf2: Path) -> None:
             wf.setframerate(SAMPLE_RATE)
             wf.writeframes(pcm.tobytes())
 
-        subprocess.run(
-            ["ffmpeg", "-y", "-i", str(trim_wav), "-ac", "2", "-c:a", "vorbis", "-strict", "-2", "-b:a", "192k", str(out_ogg)],
-            check=True,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-        )
+        _encode_ogg(trim_wav, out_ogg)
 
 
 def main() -> None:
