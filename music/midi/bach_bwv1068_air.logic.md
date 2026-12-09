@@ -2,5 +2,5 @@
 
 | MIDI-Spur | Empfohlener Logic-Pro-Patch (verifiziert) | Alternative | Hinweis |
 |---|---|---|---|
-| `ch01_gm048` | `Orchestral -> Strings -> String Ensemble` | `Synthesizer -> Strings -> Analog Strings` |  |
-| `ch02_gm046` | `Orchestral -> Strings -> String Ensemble` | `Synthesizer -> Strings -> Analog Strings` |  |
+| `ch01_gm048` | `Strings -> Studio Strings -> Section Instruments -> Abbey Wood` | `Keyboard -> Mellotron -> Mellotron Strings & Flute` |  |
+| `ch02_gm046` | `Strings -> Studio Strings -> Section Instruments -> Abbey Wood` | `Keyboard -> Mellotron -> Mellotron Strings & Flute` |  |
