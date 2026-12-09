@@ -155,10 +155,13 @@ def main() -> None:
         wanted = set(args)
         midis = [m for m in midis if m.name in wanted or m.stem in wanted]
 
+    use_logic_variants = _midi_master is not None and _dsp is not None
     for m in midis:
         out_ogg = PREVIEW_DIR / f"{m.stem}.ogg"
-        print(f"Rendering {m.name} -> {out_ogg.name} ...", flush=True)
-        render_midi(m, out_ogg, sf2)
+        logic_m = MIDI_DIR / f"{m.stem}_logic.mid"
+        src_mid = logic_m if (use_logic_variants and logic_m.is_file()) else m
+        print(f"Rendering {src_mid.name} -> {out_ogg.name} ...", flush=True)
+        render_midi(src_mid, out_ogg, sf2)
         print(f"  OK ({out_ogg.stat().st_size} bytes)", flush=True)
 
 
