@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate standard UI SFX and lobby music for godot-arcade-ui via godot_asset_pipeline."""
+"""Generate standard UI SFX and lobby music for godot-arcade-ui via agentic_asset_pipeline."""
 
 from __future__ import annotations
 
@@ -14,11 +14,11 @@ ROOT = Path(__file__).resolve().parent.parent
 AUDIO_DIR = ROOT / "addons" / "arcade_ui" / "assets" / "audio"
 AUDIO_DIR.mkdir(parents=True, exist_ok=True)
 
-_PKG_ROOT = ROOT.parent / "godot-asset-pipeline"
+_PKG_ROOT = ROOT.parents[1] / "python" / "pypi-agentic-asset-pipeline"
 if _PKG_ROOT.is_dir() and str(_PKG_ROOT) not in sys.path:
     sys.path.insert(0, str(_PKG_ROOT))
 
-from godot_asset_pipeline import (  # noqa: E402
+from agentic_asset_pipeline import (  # noqa: E402
     add_midi_note,
     find_soundfont,
     render_midi_loop,

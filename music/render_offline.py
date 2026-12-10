@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Cross-platform offline MIDI -> OGG loop renderer.
 
-Uses `godot_asset_pipeline.midi_master` (4-stem split + FluidSynth + NumPy DSP mastering)
-when `godot-asset-pipeline` is available alongside `godot-arcade-ui`, falling back to
+Uses `agentic_asset_pipeline.midi_master` (4-stem split + FluidSynth + NumPy DSP mastering)
+when `agentic-asset-pipeline` is available alongside `godot-arcade-ui`, falling back to
 direct FluidSynth + FFmpeg/SoX otherwise.
 """
 
@@ -23,13 +23,13 @@ MIDI_DIR = MUSIC_DIR / "midi"
 PREVIEW_DIR = MUSIC_DIR / "previews"
 SAMPLE_RATE = 44100
 
-_PIPELINE_ROOT = MUSIC_DIR.parents[1] / "godot-asset-pipeline"
+_PIPELINE_ROOT = MUSIC_DIR.parents[2] / "python" / "pypi-agentic-asset-pipeline"
 if _PIPELINE_ROOT.is_dir() and str(_PIPELINE_ROOT) not in sys.path:
     sys.path.insert(0, str(_PIPELINE_ROOT))
 
 try:
-    from godot_asset_pipeline import dsp_mastering as _dsp
-    from godot_asset_pipeline import midi_master as _midi_master
+    from agentic_asset_pipeline import dsp_mastering as _dsp
+    from agentic_asset_pipeline import midi_master as _midi_master
 except ImportError:
     _dsp = None
     _midi_master = None
